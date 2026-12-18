@@ -462,6 +462,17 @@ main section:last-of-type {
   display: block;
 }
 
+.block-art-text {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-mono);
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: pre;
+  user-select: text;
+  overflow: hidden;
+}
+
 .media-card-body {
   padding: 20px 20px 22px;
   display: flex;
