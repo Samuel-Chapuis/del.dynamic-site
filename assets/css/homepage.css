@@ -386,6 +386,8 @@ main section:last-of-type {
 
 .block-media {
   position: relative;
+  display: flex;
+  flex-direction: column;
   background: var(--term-bg);
   border-bottom: 1px solid var(--ink);
   aspect-ratio: 16 / 10;
@@ -399,6 +401,7 @@ main section:last-of-type {
 .block-media-bar {
   position: relative;
   z-index: 2;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -407,6 +410,7 @@ main section:last-of-type {
   border-bottom: 1px solid var(--term-border);
   font-family: var(--font-mono);
   font-size: 0.7rem;
+  line-height: 1.25;
   color: var(--term-muted);
 }
 
@@ -420,25 +424,31 @@ main section:last-of-type {
 
 .block-stage {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  height: calc(100% - 27px);
+  overflow: hidden;
   background: var(--term-bg);
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .block-stage img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center center;
 }
 
 .block-media--hardware .block-stage img {
   object-fit: contain;
+  object-position: center center;
   padding: 12px;
 }
 
-.block-stage.is-block-rendered img {
+.block-stage.is-block-rendered img,
+.logo-stage.is-block-rendered img {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -499,6 +509,16 @@ main section:last-of-type {
 
 .logo-tile:hover {
   background: var(--bg-alt);
+}
+
+.logo-stage {
+  position: relative;
+  width: 100%;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 .logo-tile img {
