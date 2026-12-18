@@ -1,0 +1,59 @@
+/* ==========================================================================
+   del·dynamic Design Tokens — Warm Parchment × Jade/Mint Ramp × WebTUI CLI
+   ========================================================================== */
+
+:root {
+  /* Warm Parchment Surfaces */
+  --bg: #FAF6EC;
+  --bg-alt: #F3EDE0;
+  --bg-hover: #EAE1CE;
+  --surface: #FFFDF7;
+
+  /* Ink & Structural Hairlines */
+  --ink: #18181B;
+  --ink-soft: #3F3B36;
+  --ink-muted: #6E675F;
+  --border: #CFC6B4;
+  --border-strong: #18181B;
+
+  /* Jade / Mint Green Ramp (#92E9CC -> #6AD1A7 -> #3CB67A -> #1F7A4D) */
+  --fire-1: #92E9CC;
+  --fire-2: #6AD1A7;
+  --fire-3: #3CB67A;
+  --fire-4: #1F7A4D;
+  --fire-tint: rgba(60, 182, 122, 0.14);
+
+  /* Terminal Viewport (Warm Obsidian + ANSI) */
+  --term-bg: #151412;
+  --term-surface: #1F1D1A;
+  --term-border: #36322C;
+  --term-text: #F4EFE6;
+  --term-muted: #9E968A;
+
+  /* ANSI Semantic Colors (Dark Terminal) */
+  --ansi-orange: #3CB67A;
+  --ansi-amber: #92E9CC;
+  --ansi-green: #6AD1A7;
+  --ansi-cyan: #7DD3FC;
+  --ansi-red: #F87171;
+
+  /* ANSI Semantic Colors (Light Parchment — WCAG AA+) */
+  --ansi-orange-ink: #1F7A4D;
+  --ansi-amber-ink: #2A8C5C;
+  --ansi-green-ink: #1F7A4D;
+  --ansi-cyan-ink: #0369A1;
+
+  /* Typography */
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Layout & Geometry */
+  --max-width: 1180px;
+  --radius: 0px;
+  --space-section: clamp(56px, 7vw, 96px);
+  --header-h: 56px;
+
+  /* Crisp TUI Offset Shadows */
+  --shadow-tui: 4px 4px 0px #18181B;
+  --shadow-tui-accent: 4px 4px 0px #3CB67A;
+}

@@ -1,0 +1,397 @@
+/* ==========================================================================
+   del·dynamic Base & Shared WebTUI Components
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header-h) + 20px);
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  /* Subtle technical dot-grid on warm parchment */
+  background-image: radial-gradient(rgba(24, 24, 27, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+canvas {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--fire-2);
+  color: var(--ink);
+}
+
+/* Container */
+.container {
+  width: min(var(--max-width), calc(100% - 32px));
+  margin: 0 auto;
+}
+
+/* ==========================================================================
+   Mistral Sunset Stripe
+   ========================================================================== */
+.sunset-stripe {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 6px;
+  width: 100%;
+}
+
+.sunset-stripe span:nth-child(1) { background: var(--fire-1); }
+.sunset-stripe span:nth-child(2) { background: var(--fire-2); }
+.sunset-stripe span:nth-child(3) { background: var(--fire-3); }
+.sunset-stripe span:nth-child(4) { background: var(--fire-4); }
+
+.sunset-stripe--tall {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+}
+
+.sunset-stripe--tall span {
+  display: block;
+  width: 100%;
+  height: 7px;
+}
+
+/* ==========================================================================
+   Sticky CLI Header
+   ========================================================================== */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(250, 246, 236, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--header-h);
+  gap: 16px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  padding: 3px;
+}
+
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.brand-prompt {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.brand-prompt .tilde {
+  color: var(--fire-3);
+  font-weight: 600;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.nav-links a {
+  padding: 6px 10px;
+  color: var(--ink-soft);
+  border: 1px solid transparent;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.nav-links a::before {
+  content: "/";
+  color: var(--fire-3);
+  margin-right: 1px;
+  opacity: 0.8;
+}
+
+.nav-links a:hover,
+.nav-links a:focus-visible {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+  outline: none;
+}
+
+.nav-links a:hover::before,
+.nav-links a:focus-visible::before {
+  color: var(--fire-1);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+/* ==========================================================================
+   WebTUI Buttons & Badges
+   ========================================================================== */
+.tui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
+}
+
+.tui-btn:hover,
+.tui-btn:focus-visible {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: var(--shadow-tui-accent);
+  transform: translate(-2px, -2px);
+  outline: none;
+}
+
+.tui-btn--primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.tui-btn--primary:hover,
+.tui-btn--primary:focus-visible {
+  background: var(--fire-3);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: var(--shadow-tui);
+}
+
+.tui-btn--compact {
+  padding: 6px 11px;
+  font-size: 0.8rem;
+}
+
+.tui-btn--ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--ink-soft);
+}
+
+.tui-btn--ghost:hover,
+.tui-btn--ghost:focus-visible {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+  transform: none;
+}
+
+.lang-toggle {
+  min-width: 58px;
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--bg-alt);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.lang-toggle:hover,
+.lang-toggle:focus-visible {
+  background: var(--fire-3);
+  color: var(--ink);
+  outline: none;
+}
+
+/* WebTUI Framed Box with Embedded Top Border Label */
+.tui-box {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  padding: 26px 24px 24px;
+}
+
+.tui-box--soft {
+  border-color: var(--border);
+  background: var(--surface);
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.tui-box--soft:hover {
+  border-color: var(--ink);
+  box-shadow: var(--shadow-tui);
+  transform: translate(-2px, -2px);
+}
+
+.tui-label {
+  position: absolute;
+  top: -0.72em;
+  left: 14px;
+  padding: 0 8px;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+  text-transform: lowercase;
+}
+
+.tui-box .tui-label {
+  background: var(--surface);
+}
+
+.tui-label .accent {
+  color: var(--fire-3);
+}
+
+/* ANSI Inline Badges */
+.tui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--bg-alt);
+  color: var(--ink-soft);
+}
+
+.tui-badge--orange {
+  border-color: var(--fire-3);
+  background: var(--fire-tint);
+  color: var(--ansi-orange-ink);
+}
+
+.tui-badge--green {
+  border-color: rgba(21, 115, 71, 0.45);
+  background: rgba(21, 115, 71, 0.08);
+  color: var(--ansi-green-ink);
+}
+
+.tui-badge--cyan {
+  border-color: rgba(3, 105, 161, 0.45);
+  background: rgba(3, 105, 161, 0.08);
+  color: var(--ansi-cyan-ink);
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+.site-footer {
+  border-top: 1px solid var(--border-strong);
+  background: var(--bg-alt);
+}
+
+.footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.footer-row strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Subtle reveal animation (fast, crisp, non-sluggish) */
+.reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 280ms ease, transform 280ms ease;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 920px) {
+  .nav-links {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .brand-prompt {
+    display: none;
+  }
+}

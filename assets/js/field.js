@@ -1,77 +1,89 @@
-const svg = document.getElementById('contours');
+/**
+ * 2D Advection-Diffusion Scalar Field — Ghostty-style Colored ASCII Renderer
+ * Preserves semi-Lagrangian advection + explicit diffusion + rotating source/sink dipole,
+ * rendered as a real-time monospace ASCII field with Mistral fire-ramp colors.
+ */
+(() => {
+  const canvas = document.getElementById('flowCanvas');
+  if (!canvas) return;
 
-if (svg) {
-  function buildContours() {
-    const width = 1440;
-    svg.innerHTML = '';
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const statusEl = document.getElementById('simStatus');
+  const gridEl = document.getElementById('simGrid');
+  const timeEl = document.getElementById('simTime');
 
-    for (let layer = 0; layer < 12; layer++) {
-      const yBase = 80 + layer * 62;
-      const amplitude = 18 + layer * 4;
-      const freq = 0.010 + layer * 0.0008;
-      const phase = layer * 0.9;
-      let d = `M 0 ${yBase}`;
+  const DIFFUSION = 0.0009;
+  const DAMPING = 0.9975;
+  const SWIRL_STRENGTH = 0.36;
+  const CORE_SIZE = 0.018;
+  const ORBIT_RADIUS = 0.20;
+  const ANGULAR_SPEED = 0.44;
+  const SOURCE_WIDTH = 0.042;
+  const SINK_WIDTH = 0.045;
 
-      for (let x = 0; x <= width; x += 24) {
-        const y =
-          yBase +
-          Math.sin(x * freq + phase) * amplitude +
-          Math.cos(x * freq * 0.42 + phase) * amplitude * 0.45;
-        d += ` L ${x} ${y.toFixed(2)}`;
+  // ASCII luminance ramp (Ghostty / terminal density ladder)
+  const CHARS = ' .,:;-=+*#%@';
+  const CHAR_MAX = CHARS.length - 1;
+
+  // Jade / Mint green ramp LUT (#1F7A4D -> #3CB67A -> #6AD1A7 -> #92E9CC)
+  const PALETTE_STOPS = [
+    { t: 0.00, r: 24,  g: 28,  b: 25  }, // faint obsidian dot
+    { t: 0.18, r: 24,  g: 68,  b: 48  }, // deep pine
+    { t: 0.38, r: 31,  g: 122, b: 77  }, // forest emerald (#1F7A4D)
+    { t: 0.58, r: 60,  g: 182, b: 122 }, // jade (#3CB67A)
+    { t: 0.78, r: 106, g: 209, b: 167 }, // fresh mint (#6AD1A7)
+    { t: 0.92, r: 146, g: 233, b: 204 }, // seafoam mint (#92E9CC)
+    { t: 1.00, r: 226, g: 252, b: 243 }  // bright mint core
+  ];
+
+  const COLOR_LUT = new Array(256);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    let s0 = PALETTE_STOPS[0];
+    let s1 = PALETTE_STOPS[PALETTE_STOPS.length - 1];
+    for (let k = 0; k < PALETTE_STOPS.length - 1; k++) {
+      if (t >= PALETTE_STOPS[k].t && t <= PALETTE_STOPS[k + 1].t) {
+        s0 = PALETTE_STOPS[k];
+        s1 = PALETTE_STOPS[k + 1];
+        break;
       }
-
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', d);
-      path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', 'rgba(248,250,252,' + (0.06 + layer * 0.009) + ')');
-      path.setAttribute('stroke-width', layer % 3 === 0 ? '1.25' : '0.9');
-      path.setAttribute('stroke-linecap', 'round');
-      svg.appendChild(path);
     }
+    const localT = s1.t === s0.t ? 0 : (t - s0.t) / (s1.t - s0.t);
+    const r = Math.round(s0.r + (s1.r - s0.r) * localT);
+    const g = Math.round(s0.g + (s1.g - s0.g) * localT);
+    const b = Math.round(s0.b + (s1.b - s0.b) * localT);
+    COLOR_LUT[i] = `rgb(${r},${g},${b})`;
   }
-
-  buildContours();
-}
-
-const canvas = document.getElementById('flowCanvas');
-
-if (canvas) {
-  const ctx = canvas.getContext('2d', { alpha: true });
 
   let w = 0;
   let h = 0;
   let ratio = 1;
 
-  // Résolution interne volontairement plus faible pour garder une simulation fluide
-  let nx = 0;
-  let ny = 0;
-  let dx = 1;
-  let dy = 1;
+  // Simulation grid resolution
+  let nx = 96;
+  let ny = 64;
+
+  // ASCII render grid resolution
+  let cols = 56;
+  let rows = 26;
+  let cellW = 10;
+  let cellH = 14;
+  let fontSize = 12;
 
   let dye = null;
   let dyeNext = null;
   let velX = null;
   let velY = null;
 
-  let imageData = null;
+  let sourceX = 0.5;
+  let sourceY = 0.5;
+  let sinkX = 0.5;
+  let sinkY = 0.5;
 
   let lastTime = performance.now();
   let simTime = 0;
-
-  const DIFFUSION = 0.0009;
-  const DAMPING = 0.9975;
-  const SWIRL_STRENGTH = 0.34;
-  const CORE_SIZE = 0.018;
-  const ORBIT_RADIUS = 0.18;
-  const ANGULAR_SPEED = 0.42;
-  const SOURCE_WIDTH = 0.035;
-  const SINK_WIDTH = 0.040;
-  const SHOW_DEBUG_MARKERS = true;
-
-  let debugSourceX = 0.5;
-  let debugSourceY = 0.5;
-  let debugSinkX = 0.5;
-  let debugSinkY = 0.5;
+  let isRunning = true;
+  let frameCount = 0;
 
   function clamp(v, min, max) {
     return v < min ? min : v > max ? max : v;
@@ -112,107 +124,108 @@ if (canvas) {
     return Math.exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
   }
 
+  function initFields() {
+    dye = new Float32Array(nx * ny);
+    dyeNext = new Float32Array(nx * ny);
+    velX = new Float32Array(nx * ny);
+    velY = new Float32Array(nx * ny);
+    simTime = 0;
+
+    // Pre-warm a few steps so the ASCII field is already lively on first paint
+    for (let k = 0; k < 28; k++) {
+      simTime += 0.04;
+      step(0.04);
+    }
+  }
+
   function resizeCanvas() {
     ratio = Math.min(window.devicePixelRatio || 1, 2);
-    w = Math.max(1, canvas.clientWidth);
-    h = Math.max(1, canvas.clientHeight);
+    w = Math.max(200, canvas.clientWidth);
+    h = Math.max(180, canvas.clientHeight);
 
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-    nx = Math.max(120, Math.round(w * 0.16));
-    ny = Math.max(80, Math.round(h * 0.16));
+    // Compute crisp monospace character cell sizing
+    fontSize = w < 420 ? 10 : 12;
+    cellW = Math.round(fontSize * 0.68);
+    cellH = Math.round(fontSize * 1.18);
 
-    dx = 1 / (nx - 1);
-    dy = 1 / (ny - 1);
+    cols = Math.max(28, Math.floor((w - 16) / cellW));
+    rows = Math.max(14, Math.floor((h - 16) / cellH));
 
-    dye = new Float32Array(nx * ny);
-    dyeNext = new Float32Array(nx * ny);
-    velX = new Float32Array(nx * ny);
-    velY = new Float32Array(nx * ny);
+    // Keep PDE solver slightly finer than ASCII grid
+    nx = Math.max(88, Math.min(132, cols * 2));
+    ny = Math.max(56, Math.min(92, rows * 2));
 
-    imageData = ctx.createImageData(nx, ny);
+    if (gridEl) {
+      gridEl.textContent = `${cols}x${rows} ascii`;
+    }
+
+    initFields();
+    render();
   }
 
   function computeVelocityField(t) {
     const cx = 0.5;
     const cy = 0.5;
-
-    // Angle de rotation des 2 points (source et puits) autour du centre.
-    // ANGULAR_SPEED controle la vitesse de deplacement.
     const theta = ANGULAR_SPEED * t;
 
-    // Source (S) : orbite circulaire de rayon ORBIT_RADIUS autour de (cx, cy).
     const sx = cx + ORBIT_RADIUS * Math.cos(theta);
     const sy = cy + ORBIT_RADIUS * Math.sin(theta);
-
-    // Puits (P) : meme orbite mais a l'oppose (dephasage de PI).
     const kx = cx + ORBIT_RADIUS * Math.cos(theta + Math.PI);
     const ky = cy + ORBIT_RADIUS * Math.sin(theta + Math.PI);
 
-    // Amplitudes temporelles de la source et du puits (elles varient dans le temps).
     const sourceAmp = 1.0 + 0.65 * Math.sin(1.15 * t);
     const sinkAmp = 0.95 + 0.65 * Math.sin(1.15 * t + Math.PI / 2);
 
-    const tangentialSource = 0.85 * sourceAmp;
-    const tangentialSink = -0.78 * sinkAmp;
+    const tangentialSource = 0.88 * sourceAmp;
+    const tangentialSink = -0.80 * sinkAmp;
 
     for (let j = 0; j < ny; j++) {
       const y = j / (ny - 1);
-
       for (let i = 0; i < nx; i++) {
         const x = i / (nx - 1);
-
         let u = 0;
         let v = 0;
 
-        // Petit tourbillon global pour casser la symétrie
+        // Global background swirl
         {
           const rx = x - cx;
           const ry = y - cy;
           const r2 = rx * rx + ry * ry + 0.02;
-          u += (-ry / r2) * 0.008;
-          v += (rx / r2) * 0.008;
+          u += (-ry / r2) * 0.009;
+          v += (rx / r2) * 0.009;
         }
 
-        // Source rotative : composante radiale + tangentielle
+        // Rotating source + positive vorticity
         {
           const rx = x - sx;
           const ry = y - sy;
           const r2 = rx * rx + ry * ry + CORE_SIZE;
           const invr = 1 / Math.sqrt(r2);
-
-          // Flux "sortant"
           u += SWIRL_STRENGTH * 0.11 * sourceAmp * rx * invr / r2;
           v += SWIRL_STRENGTH * 0.11 * sourceAmp * ry * invr / r2;
-
-          // Vorticité locale
           u += SWIRL_STRENGTH * tangentialSource * (-ry) / r2;
           v += SWIRL_STRENGTH * tangentialSource * (rx) / r2;
         }
 
-        // Puis : composante radiale entrante + vortex opposé
+        // Opposing sink + counter-vorticity
         {
           const rx = x - kx;
           const ry = y - ky;
           const r2 = rx * rx + ry * ry + CORE_SIZE;
           const invr = 1 / Math.sqrt(r2);
-
-          // Flux "entrant"
           u -= SWIRL_STRENGTH * 0.10 * sinkAmp * rx * invr / r2;
           v -= SWIRL_STRENGTH * 0.10 * sinkAmp * ry * invr / r2;
-
-          // Vorticité locale opposée
           u += SWIRL_STRENGTH * tangentialSink * (-ry) / r2;
           v += SWIRL_STRENGTH * tangentialSink * (rx) / r2;
         }
 
-        // Limitation douce pour la stabilité
         const speed = Math.hypot(u, v);
-        const maxSpeed = 1.6;
-        if (speed > maxSpeed) {
-          const s = maxSpeed / speed;
+        if (speed > 1.6) {
+          const s = 1.6 / speed;
           u *= s;
           v *= s;
         }
@@ -228,15 +241,13 @@ if (canvas) {
 
   function step(dt) {
     const src = computeVelocityField(simTime);
-    debugSourceX = src.sx;
-    debugSourceY = src.sy;
-    debugSinkX = src.kx;
-    debugSinkY = src.ky;
+    sourceX = src.sx;
+    sourceY = src.sy;
+    sinkX = src.kx;
+    sinkY = src.ky;
 
-    // Advection semi-lagrangienne + diffusion explicite + source/puis
     for (let j = 0; j < ny; j++) {
       const y = j / (ny - 1);
-
       for (let i = 0; i < nx; i++) {
         const x = i / (nx - 1);
         const id = idx(i, j);
@@ -244,16 +255,11 @@ if (canvas) {
         const u = velX[id];
         const v = velY[id];
 
-        // Backtrace
-        const px = (x - u * dt);
-        const py = (y - v * dt);
-
-        const sampleX = px * (nx - 1);
-        const sampleY = py * (ny - 1);
+        const sampleX = (x - u * dt) * (nx - 1);
+        const sampleY = (y - v * dt) * (ny - 1);
 
         let advected = bilinearSample(dye, sampleX, sampleY);
 
-        // Diffusion
         const il = Math.max(i - 1, 0);
         const ir = Math.min(i + 1, nx - 1);
         const jb = Math.max(j - 1, 0);
@@ -261,19 +267,11 @@ if (canvas) {
 
         const center = dye[id];
         const lap =
-          (dye[idx(il, j)] + dye[idx(ir, j)] + dye[idx(i, jb)] + dye[idx(i, jt)] - 4 * center);
+          dye[idx(il, j)] + dye[idx(ir, j)] + dye[idx(i, jb)] + dye[idx(i, jt)] - 4 * center;
 
         advected += DIFFUSION * lap;
-
-        // Source positive
-        advected +=
-          1.65 * src.sourceAmp * gaussian(x, y, src.sx, src.sy, SOURCE_WIDTH) * dt;
-
-        // Puis négatif
-        advected -=
-          1.45 * src.sinkAmp * gaussian(x, y, src.kx, src.ky, SINK_WIDTH) * dt;
-
-        // Léger amortissement
+        advected += 1.75 * src.sourceAmp * gaussian(x, y, src.sx, src.sy, SOURCE_WIDTH) * dt;
+        advected -= 1.45 * src.sinkAmp * gaussian(x, y, src.kx, src.ky, SINK_WIDTH) * dt;
         advected *= DAMPING;
 
         dyeNext[id] = advected;
@@ -285,111 +283,157 @@ if (canvas) {
     dyeNext = temp;
   }
 
+  function injectPulse(normX, normY) {
+    if (!dye) return;
+    for (let j = 0; j < ny; j++) {
+      const y = j / (ny - 1);
+      for (let i = 0; i < nx; i++) {
+        const x = i / (nx - 1);
+        dye[idx(i, j)] += 0.9 * gaussian(x, y, normX, normY, 0.055);
+      }
+    }
+    if (!isRunning) render();
+  }
+
   function render() {
-    const data = imageData.data;
+    ctx.fillStyle = '#151412';
+    ctx.fillRect(0, 0, w, h);
 
     let minVal = Infinity;
     let maxVal = -Infinity;
-
     for (let i = 0; i < dye.length; i++) {
       const v = dye[i];
       if (v < minVal) minVal = v;
       if (v > maxVal) maxVal = v;
     }
-
     const span = Math.max(1e-6, maxVal - minVal);
 
-    for (let i = 0; i < dye.length; i++) {
-      const v = dye[i];
-      const n = (v - minVal) / span;
+    const offsetX = Math.floor((w - cols * cellW) * 0.5);
+    const offsetY = Math.floor((h - rows * cellH) * 0.5);
 
-      // Palette sobre : blanc froid / bleu / anthracite
-      const alpha = Math.pow(clamp(n, 0, 1), 0.88);
+    ctx.font = `600 ${fontSize}px "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
 
-      const r = Math.round(20 + 65 * alpha);
-      const g = Math.round(28 + 115 * alpha);
-      const b = Math.round(39 + 205 * alpha);
+    const srcCol = Math.round(sourceX * (cols - 1));
+    const srcRow = Math.round(sourceY * (rows - 1));
+    const snkCol = Math.round(sinkX * (cols - 1));
+    const snkRow = Math.round(sinkY * (rows - 1));
 
-      const p = i * 4;
-      data[p] = r;
-      data[p + 1] = g;
-      data[p + 2] = b;
-      data[p + 3] = Math.round(25 + 210 * alpha);
+    for (let r = 0; r < rows; r++) {
+      const sy = (r / (rows - 1)) * (ny - 1);
+      const py = offsetY + r * cellH;
+
+      for (let c = 0; c < cols; c++) {
+        const px = offsetX + c * cellW;
+
+        // Crisp terminal markers for rotating source (+) and sink (-)
+        if (c === srcCol && r === srcRow) {
+          ctx.fillStyle = '#FFD166';
+          ctx.fillText('+', px, py);
+          continue;
+        }
+        if (c === snkCol && r === snkRow) {
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillText('-', px, py);
+          continue;
+        }
+
+        const sx = (c / (cols - 1)) * (nx - 1);
+        const val = bilinearSample(dye, sx, sy);
+        const norm = clamp((val - minVal) / span, 0, 1);
+        const shaped = Math.pow(norm, 0.92);
+
+        const charIdx = Math.round(shaped * CHAR_MAX);
+        const ch = CHARS[charIdx];
+        if (ch === ' ') continue;
+
+        const lutIdx = Math.min(255, Math.max(0, Math.round(shaped * 255)));
+        ctx.fillStyle = COLOR_LUT[lutIdx];
+        ctx.fillText(ch, px, py);
+      }
     }
 
-    // rendu basse résolution -> canvas
-    const tmpCanvas = document.createElement('canvas');
-    tmpCanvas.width = nx;
-    tmpCanvas.height = ny;
-    const tmpCtx = tmpCanvas.getContext('2d');
-    tmpCtx.putImageData(imageData, 0, 0);
-
-    ctx.clearRect(0, 0, w, h);
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(tmpCanvas, 0, 0, w, h);
-
-    // léger voile radial pour mieux fondre dans le hero
-    const grad = ctx.createRadialGradient(
-      w * 0.52, h * 0.5, 0,
-      w * 0.52, h * 0.5, Math.max(w, h) * 0.55
-    );
-    grad.addColorStop(0, 'rgba(248,250,252,0.03)');
-    grad.addColorStop(0.55, 'rgba(59,130,246,0.06)');
-    grad.addColorStop(1, 'rgba(17,24,39,0.10)');
-
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    if (SHOW_DEBUG_MARKERS) {
-      const sourcePx = debugSourceX * w;
-      const sourcePy = debugSourceY * h;
-      const sinkPx = debugSinkX * w;
-      const sinkPy = debugSinkY * h;
-
-      ctx.save();
-
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-      ctx.fillStyle = 'rgba(255, 40, 40, 0)';
-      ctx.beginPath();
-      ctx.arc(sourcePx, sourcePy, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(90, 255, 120, 0)';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-      ctx.beginPath();
-      ctx.arc(sinkPx, sinkPy, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.restore();
+    if (timeEl && frameCount % 6 === 0) {
+      timeEl.textContent = `t=${simTime.toFixed(1)}s`;
     }
+  }
+
+  function updateStatusUI() {
+    if (!statusEl) return;
+    statusEl.textContent = isRunning ? '[RUNNING]' : '[PAUSED]';
+    statusEl.classList.toggle('is-paused', !isRunning);
   }
 
   function animate(now) {
     const dtRaw = (now - lastTime) / 1000;
     lastTime = now;
 
-    const dt = Math.min(0.025, Math.max(0.008, dtRaw));
-    simTime += dt;
-
-    // Plusieurs sous-pas pour plus de stabilité
-    const substeps = 2;
-    const subdt = dt / substeps;
-
-    for (let s = 0; s < substeps; s++) {
-      step(subdt);
+    if (isRunning) {
+      const dt = Math.min(0.025, Math.max(0.008, dtRaw));
+      simTime += dt;
+      const substeps = 2;
+      const subdt = dt / substeps;
+      for (let s = 0; s < substeps; s++) {
+        step(subdt);
+      }
+      frameCount++;
+      render();
     }
 
-    render();
     requestAnimationFrame(animate);
   }
 
+  // Click inside simulation to inject a thermal pulse
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const nxClick = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    const nyClick = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+    injectPulse(nxClick, nyClick);
+  });
+
+  // Public API for interactive CLI & viewport buttons
+  window.flowSim = {
+    pause() {
+      isRunning = false;
+      updateStatusUI();
+    },
+    play() {
+      isRunning = true;
+      lastTime = performance.now();
+      updateStatusUI();
+    },
+    toggle() {
+      if (isRunning) this.pause();
+      else this.play();
+      return isRunning;
+    },
+    reset() {
+      initFields();
+      render();
+      updateStatusUI();
+    },
+    getState() {
+      return { running: isRunning, cols, rows, simTime: Number(simTime.toFixed(2)) };
+    }
+  };
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resizeCanvas, 120);
+  });
+
+  // Respect prefers-reduced-motion while still showing a rich static ASCII snapshot
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   resizeCanvas();
-  window.addEventListener('resize', resizeCanvas);
+  if (reducedMotion) {
+    isRunning = false;
+  }
+  updateStatusUI();
+
   requestAnimationFrame((t) => {
     lastTime = t;
     animate(t);
   });
-}
+})();

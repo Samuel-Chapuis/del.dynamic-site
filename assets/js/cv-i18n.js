@@ -133,9 +133,7 @@ function applyLanguageCv(lang) {
   });
 
   if (langToggle) {
-    const flagSrc = activeLang === "fr" ? "img/Flag_France.png" : "img/Flag_United_Kingdom.png";
-    const alt = activeLang === "fr" ? "FR" : "EN";
-    langToggle.innerHTML = `<img src="${flagSrc}" alt="${alt}" class="flag-icon" />`;
+    langToggle.textContent = `[${activeLang.toUpperCase()}]`;
     langToggle.setAttribute("aria-label", activeLang === "en" ? "Passer en français" : "Switch to English");
   }
 

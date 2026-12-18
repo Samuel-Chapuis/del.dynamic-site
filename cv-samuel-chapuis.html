@@ -6,27 +6,38 @@
   <meta name="description" content="Samuel Chapuis - CV recherche, apprentissage scientifique, dynamique des fluides et systèmes autonomes." />
   <title>Samuel Chapuis - CV</title>
   <link rel="icon" type="image/png" href="img/logo_simple.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/tokens.css" />
+  <link rel="stylesheet" href="assets/css/base.css" />
   <link rel="stylesheet" href="assets/css/cv.css" />
 </head>
 <body>
-  <header>
-    <nav class="nav" aria-label="Navigation CV">
+  <div class="sunset-stripe" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
+  </div>
+
+  <header class="site-header">
+    <nav class="container nav" aria-label="Navigation CV">
       <a class="brand" href="index.html" aria-label="Retour à l'accueil del dynamic">
         <span class="brand-mark" aria-hidden="true">
-          <img src="img/logo_transparent.png" alt="" loading="lazy" />
+          <img src="img/logo_transparent.png" alt="" />
         </span>
         <span>del·dynamic</span>
+        <span class="brand-prompt" aria-hidden="true">/cv/samuel-chapuis</span>
       </a>
 
       <div class="nav-actions">
-        <a class="home-link" href="index.html" data-i18n="nav.home">Accueil</a>
-        <button class="lang-toggle" id="langToggleCv" type="button" aria-label="Changer de langue">FR</button>
+        <a class="tui-btn tui-btn--compact" href="index.html" data-i18n="nav.home">Accueil</a>
+        <button class="lang-toggle" id="langToggleCv" type="button" aria-label="Changer de langue">[FR]</button>
       </div>
     </nav>
   </header>
 
   <div class="page">
     <aside class="sidebar">
+      <span class="tui-label"><span class="accent">$</span> whoami</span>
       <img class="portrait" src="img/profile-crop.png" alt="Samuel Chapuis" />
       <h1>Samuel Chapuis</h1>
       <p class="subtitle" data-i18n="profile.subtitle">Ingénieur aérospatial et chercheur en mathématiques appliquées</p>
@@ -40,13 +51,15 @@
     </aside>
 
     <main class="content">
-      <section>
+      <section class="cv-section">
+        <span class="tui-label"><span class="accent">01</span>/about</span>
         <h2 data-i18n="about.title">À propos</h2>
         <p data-i18n="about.p1">Je termine un M.Sc. en mathématiques appliquées à CentraleSupélec, en parallèle de mon diplôme d'ingénieur aérospatial à l'ESTACA. Mes intérêts se situent à l'intersection du scientific machine learning, de la dynamique des fluides et des systèmes autonomes.</p>
         <p data-i18n="about.p2">Mes travaux actuels au CEA portent sur les modèles génératifs score-based pour des champs physiques issus de simulations numériques directes de l'instabilité de Rayleigh-Taylor. Je m'intéresse en particulier aux modèles génératifs pour les systèmes gouvernés par des EDP, à la turbulence, aux représentations multi-échelles et à l'évaluation physiquement informée.</p>
       </section>
 
-      <section>
+      <section class="cv-section">
+        <span class="tui-label"><span class="accent">02</span>/research</span>
         <h2 data-i18n="interests.title">Intérêts de recherche</h2>
         <ul class="compact-list">
           <li data-i18n="interests.1">Modélisation et contrôle de systèmes dynamiques par apprentissage</li>
@@ -58,7 +71,8 @@
         </ul>
       </section>
 
-      <section>
+      <section class="cv-section">
+        <span class="tui-label"><span class="accent">03</span>/experience</span>
         <h2 data-i18n="experience.title">Expérience</h2>
 
         <article class="entry">
@@ -107,7 +121,8 @@
         </article>
       </section>
 
-      <section>
+      <section class="cv-section">
+        <span class="tui-label"><span class="accent">04</span>/education</span>
         <h2 data-i18n="education.title">Formation</h2>
 
         <article class="entry">
@@ -148,7 +163,8 @@
         </article>
       </section>
 
-      <section>
+      <section class="cv-section">
+        <span class="tui-label"><span class="accent">05</span>/projects</span>
         <h2 data-i18n="projects.title">Projets sélectionnés</h2>
 
         <article class="project">
@@ -166,7 +182,7 @@
         <article class="project">
           <h3><a href="https://del-dynamic.fr/" target="_blank" rel="noopener">del.dynamic</a></h3>
           <p data-i18n="projects.deldynamic.desc">Activité d'ingénierie indépendante centrée sur la simulation, le prototypage rapide, le logiciel, l'électronique et les systèmes autonomes.</p>
-          <p class="tags">Matlab - Simulink - Computer Vision - Data Science - Thermofluids </p>
+          <p class="tags">Matlab - Simulink - Computer Vision - Data Science - Thermofluids</p>
         </article>
 
         <article class="project">
@@ -178,7 +194,8 @@
         </article>
       </section>
 
-      <section>
+      <section class="cv-section">
+        <span class="tui-label"><span class="accent">06</span>/skills</span>
         <h2 data-i18n="skills.title">Compétences techniques</h2>
         <div class="skills">
           <p><strong data-i18n="skills.ml.label">Machine learning :</strong> <span data-i18n="skills.ml.items">PyTorch, modèles de diffusion, U-Nets, computer vision, apprentissage de représentations</span></p>
@@ -189,17 +206,22 @@
         </div>
       </section>
 
-      <section class="contact">
+      <section class="cv-section contact">
+        <span class="tui-label"><span class="accent">07</span>/contact</span>
         <h2 data-i18n="contact.title">Contact</h2>
         <p data-i18n="contact.desc">Je suis intéressé par des opportunités de thèse et de recherche en scientific machine learning, dynamique des fluides et systèmes autonomes.</p>
         <p><a href="mailto:samuel.chapuis@del-dynamic.fr">samuel.chapuis@del-dynamic.fr</a></p>
       </section>
 
-      <footer>
-        <span>Samuel Chapuis</span>
+      <footer class="cv-footer">
+        <span>Samuel Chapuis // del·dynamic</span>
         <span id="year"></span>
       </footer>
     </main>
+  </div>
+
+  <div class="sunset-stripe sunset-stripe--tall" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
   </div>
 
   <script src="assets/js/cv-i18n.js" defer></script>

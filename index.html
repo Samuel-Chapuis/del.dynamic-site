@@ -3,61 +3,124 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>del·dynamic</title>
+  <title>del·dynamic — Engineering from physics to code</title>
   <meta name="description" content="Simulation, embedded systems and technical software for high-performance engineering challenges." />
   <link rel="icon" type="image/png" href="img/logo_simple.png" />
   <link rel="apple-touch-icon" href="img/logo_simple.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/tokens.css" />
+  <link rel="stylesheet" href="assets/css/base.css" />
   <link rel="stylesheet" href="assets/css/homepage.css" />
 </head>
 <body>
-  <div class="site-bg"></div>
-  <svg id="contours" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true"></svg>
-  <div class="noise"></div>
+  <div class="sunset-stripe" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
+  </div>
 
-  <header>
+  <header class="site-header">
     <div class="container nav">
       <a class="brand" href="#top" aria-label="del dynamic home">
         <span class="brand-mark" aria-hidden="true">
-          <img src="img/logo_transparent.png" alt="" loading="lazy" />
+          <img src="img/logo_transparent.png" alt="" />
         </span>
         <span>del·dynamic</span>
+        <span class="brand-prompt" aria-hidden="true">@paris:<span class="tilde">~</span>$</span>
       </a>
 
-      <nav class="nav-links">
-        <a href="#services" data-i18n="nav.services">Services</a>
-        <a href="#experiences" data-i18n="nav.experiences">Experiences</a>
-        <a href="#material" data-i18n="nav.material">Material</a>
-        <a href="#common-software" data-i18n="nav.software">Common Software</a>
-        <a href="#about" data-i18n="nav.about">About</a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#services" data-i18n="nav.services">services</a>
+        <a href="#experiences" data-i18n="nav.experiences">experiences</a>
+        <a href="#material" data-i18n="nav.material">lab</a>
+        <a href="#common-software" data-i18n="nav.software">software</a>
+        <a href="#about" data-i18n="nav.about">about</a>
       </nav>
 
       <div class="nav-actions">
-        <a class="nav-cta" href="cv-samuel-chapuis.html" aria-label="Open CV">CV</a>
-        <a class="nav-cta" href="#contact" data-i18n="nav.contact">Contact</a>
-        <button class="lang-toggle" id="langToggleButton" type="button" aria-label="Switch language">FR</button>
+        <a class="tui-btn tui-btn--compact" href="cv-samuel-chapuis.html" aria-label="Open CV">cv</a>
+        <a class="tui-btn tui-btn--primary tui-btn--compact" href="#contact" data-i18n="nav.contact">contact</a>
+        <button class="lang-toggle" id="langToggleButton" type="button" aria-label="Switch language">[EN]</button>
       </div>
     </div>
   </header>
 
   <main id="top">
     <section class="hero">
-      <div class="container hero-grid">
-        <div class="reveal is-visible">
-          <h1 data-i18n="hero.title">Engineering complex systems. From physics to code.</h1>
-          <p data-i18n="hero.description">
-            Simulation, embedded systems and technical software for high-performance engineering challenges.
-            Built for startups, R&amp;D teams and industrial projects requiring rigorous execution.
-          </p>
-          <div class="button-row">
-            <a class="button primary" href="#contact" data-i18n="hero.cta.contact">Get in touch</a>
-            <a class="button" href="#services" data-i18n="hero.cta.services">View services</a>
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy reveal is-visible">
+            <div class="hero-meta">
+              <span class="tui-badge tui-badge--green"><span class="status-dot" aria-hidden="true"></span>ONLINE · paris</span>
+              <span class="tui-badge tui-badge--orange">--cfd</span>
+              <span class="tui-badge">--embedded</span>
+              <span class="tui-badge tui-badge--cyan">--sciml</span>
+            </div>
+
+            <h1 data-i18n="hero.title">Engineering complex systems. From physics to code.</h1>
+
+            <p class="hero-desc" data-i18n="hero.description">
+              Simulation, embedded systems and technical software for high-performance engineering challenges.
+              Built for startups, R&amp;D teams and industrial projects requiring rigorous execution.
+            </p>
+
+            <div class="button-row">
+              <a class="tui-btn tui-btn--primary" href="#contact">
+                <span>$</span>
+                <span data-i18n="hero.cta.contact">get-in-touch</span>
+              </a>
+              <a class="tui-btn" href="#services" data-i18n="hero.cta.services">./services --list</a>
+            </div>
+          </div>
+
+          <div class="sim-window reveal is-visible" aria-label="Interactive 2D advection-diffusion ASCII fluid simulation">
+            <div class="sim-bar">
+              <span class="sim-title"><span class="accent">sim://</span>advection_diffusion_2d</span>
+              <div class="sim-controls">
+                <span class="sim-status" id="simStatus">[RUNNING]</span>
+                <button class="sim-ctrl-btn" id="simToggleBtn" type="button">pause</button>
+                <button class="sim-ctrl-btn" id="simResetBtn" type="button">reset</button>
+              </div>
+            </div>
+
+            <div class="sim-stage">
+              <canvas id="flowCanvas"></canvas>
+            </div>
+
+            <div class="sim-footer">
+              <span class="sim-legend">
+                <span><span class="pos">+</span> source</span>
+                <span><span class="neg">-</span> sink</span>
+                <span class="meta" id="simGrid">56x26 ascii</span>
+                <span id="simTime">t=0.0s</span>
+              </span>
+              <span data-i18n="hero.sim.hint">click field to inject pulse</span>
+            </div>
           </div>
         </div>
 
-        <div class="hero-visual reveal">
-          <canvas id="flowCanvas" aria-hidden="true"></canvas>
-              <div class="hero-badge one">Advection • diffusion • rotating source/sink</div>
-              <div class="hero-badge two">Scalar transport • vorticity structures</div>
+        <div class="cli-shell reveal is-visible" aria-label="Interactive command line">
+          <div class="cli-input-row">
+            <label class="cli-prompt-label" for="cliInput">visitor@del-dynamic:<span class="path">~</span>$</label>
+            <form class="cli-form" id="cliForm" autocomplete="off">
+              <input
+                class="cli-input"
+                id="cliInput"
+                type="text"
+                spellcheck="false"
+                placeholder="type a command (help, ls, cd lab, open cv, sim pause)..."
+                aria-label="Command line input"
+              />
+            </form>
+            <div class="cli-chips" aria-label="Quick commands">
+              <button class="cli-chip" type="button" data-cli-cmd="help">help</button>
+              <button class="cli-chip" type="button" data-cli-cmd="ls">ls</button>
+              <button class="cli-chip" type="button" data-cli-cmd="whoami">whoami</button>
+              <button class="cli-chip" type="button" data-cli-cmd="open cv">open cv</button>
+              <button class="cli-chip" type="button" data-cli-cmd="mail">mail</button>
+            </div>
+          </div>
+          <div class="cli-output" id="cliOutput" role="log" aria-live="polite" hidden></div>
         </div>
       </div>
     </section>
@@ -65,6 +128,10 @@
     <section id="services">
       <div class="container">
         <div class="section-head reveal">
+          <div class="section-kicker">
+            <span><span class="section-index">01</span> // SERVICES</span>
+            <span>$ ls -la ./services</span>
+          </div>
           <h2 data-i18n="services.title">Services</h2>
           <p data-i18n="services.description">
             Focused engineering support across simulation, embedded systems, technical software, data and AI.
@@ -72,30 +139,33 @@
         </div>
 
         <div class="services-grid">
-          <article class="card reveal">
+          <article class="tui-box tui-box--soft service-card reveal">
+            <span class="tui-label"><span class="accent">01</span>/thermal-cfd</span>
             <h3 data-i18n="services.card1.title">Simulation &amp; Thermal Engineering</h3>
             <p data-i18n="services.card1.description">Physics-based analysis for systems under thermal, aerodynamic or multiphysical constraints.</p>
-            <ul>
+            <ul class="tui-list">
               <li data-i18n="services.card1.item1">CFD studies</li>
               <li data-i18n="services.card1.item2">Heat transfer analysis</li>
               <li data-i18n="services.card1.item3">Performance optimization</li>
             </ul>
           </article>
 
-          <article class="card reveal">
+          <article class="tui-box tui-box--soft service-card reveal">
+            <span class="tui-label"><span class="accent">02</span>/embedded-ctrl</span>
             <h3 data-i18n="services.card2.title">Embedded, Control &amp; Technical Software</h3>
             <p data-i18n="services.card2.description">End-to-end technical development from control architecture to robust scientific tooling for engineering teams.</p>
-            <ul>
+            <ul class="tui-list">
               <li data-i18n="services.card2.item1">Embedded development</li>
               <li data-i18n="services.card2.item2">Control architecture</li>
               <li data-i18n="services.card2.item3">Python &amp; C++ engineering tools</li>
             </ul>
           </article>
 
-          <article class="card reveal">
+          <article class="tui-box tui-box--soft service-card reveal">
+            <span class="tui-label"><span class="accent">03</span>/data-sciml</span>
             <h3 data-i18n="services.card3.title">Data Engineering &amp; AI for R&amp;D</h3>
             <p data-i18n="services.card3.description">Data-driven methods to model complex phenomena, analyze experiments and accelerate technical decision-making.</p>
-            <ul>
+            <ul class="tui-list">
               <li data-i18n="services.card3.item1">Multiscale data analysis</li>
               <li data-i18n="services.card3.item2">Predictive modeling workflows</li>
               <li data-i18n="services.card3.item3">Big Data &amp; applied AI pipelines</li>
@@ -105,119 +175,168 @@
       </div>
     </section>
 
-
     <section id="experiences">
       <div class="container">
         <div class="section-head reveal">
+          <div class="section-kicker">
+            <span><span class="section-index">02</span> // EXPERIENCES</span>
+            <span>$ cat ./experiences/*.log</span>
+          </div>
           <h2 data-i18n="experiences.title">Selected experience</h2>
           <p data-i18n="experiences.description">
             A background combining aerospace engineering, applied research and technical product development.
           </p>
         </div>
 
-        <div class="projects-grid">
-          <article class="card experience-card reveal">
-            <div class="experience-content">
-              <!-- <span class="project-meta">Iris Lab</span> -->
+        <div class="cards-3">
+          <article class="tui-box tui-box--soft media-card reveal">
+            <div class="block-media">
+              <div class="block-media-bar">
+                <span class="fname">laser.png</span>
+                <span class="res">44x26 ■</span>
+              </div>
+              <div class="block-stage" data-block-container>
+                <img src="img/experiences/laser.png" alt="Thermal optimization" data-block-art data-cols="44" data-rows="26" data-fit="cover" />
+              </div>
+            </div>
+            <div class="media-card-body">
               <h3 data-i18n="experiences.card1.title">Thermal optimization under high power-density constraints</h3>
               <p data-i18n="experiences.card1.description">Engineering work focused on thermal behavior, constrained performance and embedded systems for drone automation.</p>
             </div>
-            <div class="experience-media">
-              <img src="img/experiences/laser.png" alt="Thermal optimization" loading="lazy" />
-            </div>
           </article>
 
-          <article class="card experience-card reveal">
-            <div class="experience-content">
-              <!-- <span class="project-meta">Research Engineer Intern</span> -->
+          <article class="tui-box tui-box--soft media-card reveal">
+            <div class="block-media">
+              <div class="block-media-bar">
+                <span class="fname">thermal.png</span>
+                <span class="res">44x26 ■</span>
+              </div>
+              <div class="block-stage" data-block-container>
+                <img src="img/experiences/thermal.png" alt="Wireless power transmitter" data-block-art data-cols="44" data-rows="26" data-fit="cover" />
+              </div>
+            </div>
+            <div class="media-card-body">
               <h3 data-i18n="experiences.card2.title">Wireless power transmitter prototype</h3>
               <p data-i18n="experiences.card2.description">Multiphysical modeling, system optimization and software for control and data analysis in an R&amp;D context.</p>
             </div>
-            <div class="experience-media">
-              <img src="img/experiences/thermal.png" alt="Wireless power transmitter" loading="lazy" />
-            </div>
           </article>
 
-          <article class="card experience-card reveal">
-            <div class="experience-content">
-              <!-- <span class="project-meta">Dassault UAV Challenge</span> -->
+          <article class="tui-box tui-box--soft media-card reveal">
+            <div class="block-media">
+              <div class="block-media-bar">
+                <span class="fname">vtol.png</span>
+                <span class="res">44x26 ■</span>
+              </div>
+              <div class="block-stage" data-block-container>
+                <img src="img/experiences/vtol.png" alt="Autonomous VTOL flying wing" data-block-art data-cols="44" data-rows="26" data-fit="cover" />
+              </div>
+            </div>
+            <div class="media-card-body">
               <h3 data-i18n="experiences.card3.title">Autonomous VTOL flying wing concept</h3>
               <p data-i18n="experiences.card3.description">Design of an autonomous flying wing capable of carrying a secondary UAV for dedicated mission scenarios.</p>
-            </div>
-            <div class="experience-media">
-              <img src="img/experiences/vtol.png" alt="Autonomous VTOL flying wing" loading="lazy" />
             </div>
           </article>
         </div>
       </div>
     </section>
 
-
     <section id="material">
       <div class="container">
         <div class="section-head reveal">
+          <div class="section-kicker">
+            <span><span class="section-index">03</span> // PROTOTYPING_LAB</span>
+            <span>$ lsusb &amp;&amp; lshw --bench</span>
+          </div>
           <h2 data-i18n="material.title">Prototyping Lab</h2>
           <p data-i18n="material.description">
             Core hardware available for fast iterations, electronics validation and physical prototyping.
           </p>
         </div>
 
-        <div class="prototyping-grid">
-          <article class="card equipment-card reveal">
-            <div class="equipment-media">
-              <img src="img/hardware/p1s.png" alt="3D printer" loading="lazy" />
+        <div class="cards-3">
+          <article class="tui-box tui-box--soft media-card reveal">
+            <div class="block-media block-media--hardware">
+              <div class="block-media-bar">
+                <span class="fname">p1s.png</span>
+                <span class="res">40x28 ■</span>
+              </div>
+              <div class="block-stage" data-block-container>
+                <img src="img/hardware/p1s.png" alt="3D printer" data-block-art data-cols="40" data-rows="28" data-fit="contain" />
+              </div>
             </div>
-            <!-- <span class="project-meta">Rapid Manufacturing</span> -->
-            <h3 data-i18n="material.card1.title">3D Printing</h3>
-            <p data-i18n="material.card1.description">Fast fabrication of functional parts for mechanical integration, enclosure tests and iterative design.</p>
+            <div class="media-card-body">
+              <h3 data-i18n="material.card1.title">3D Printing</h3>
+              <p data-i18n="material.card1.description">Fast fabrication of functional parts for mechanical integration, enclosure tests and iterative design.</p>
+            </div>
           </article>
 
-          <article class="card equipment-card reveal">
-            <div class="equipment-media">
-              <img src="img/hardware/oscilloscope.png" alt="2-channel laboratory oscilloscope" loading="lazy" />
+          <article class="tui-box tui-box--soft media-card reveal">
+            <div class="block-media block-media--hardware">
+              <div class="block-media-bar">
+                <span class="fname">oscilloscope.png</span>
+                <span class="res">40x28 ■</span>
+              </div>
+              <div class="block-stage" data-block-container>
+                <img src="img/hardware/oscilloscope.png" alt="2-channel laboratory oscilloscope" data-block-art data-cols="40" data-rows="28" data-fit="contain" />
+              </div>
             </div>
-            <!-- <span class="project-meta">Signal Validation</span> -->
-            <h3 data-i18n="material.card2.title">2-Channel Lab Oscilloscope</h3>
-            <p data-i18n="material.card2.description">Measurement and debugging of analog and digital signals for embedded and power electronics work.</p>
+            <div class="media-card-body">
+              <h3 data-i18n="material.card2.title">2-Channel Lab Oscilloscope</h3>
+              <p data-i18n="material.card2.description">Measurement and debugging of analog and digital signals for embedded and power electronics work.</p>
+            </div>
           </article>
 
-          <article class="card equipment-card reveal">
-            <div class="equipment-media">
-              <img src="img/hardware/generator.png" alt="Laboratory power supply" loading="lazy" />
+          <article class="tui-box tui-box--soft media-card reveal">
+            <div class="block-media block-media--hardware">
+              <div class="block-media-bar">
+                <span class="fname">generator.png</span>
+                <span class="res">40x28 ■</span>
+              </div>
+              <div class="block-stage" data-block-container>
+                <img src="img/hardware/generator.png" alt="Laboratory power supply" data-block-art data-cols="40" data-rows="28" data-fit="contain" />
+              </div>
             </div>
-            <!-- <span class="project-meta">Power Bench</span> -->
-            <h3 data-i18n="material.card3.title">Adjustable Voltage Supply</h3>
-            <p data-i18n="material.card3.description">Stable DC power source for prototyping, characterization and controlled bench validation.</p>
+            <div class="media-card-body">
+              <h3 data-i18n="material.card3.title">Adjustable Voltage Supply</h3>
+              <p data-i18n="material.card3.description">Stable DC power source for prototyping, characterization and controlled bench validation.</p>
+            </div>
           </article>
         </div>
-
       </div>
     </section>
 
     <section id="common-software">
       <div class="container">
         <div class="section-head reveal">
+          <div class="section-kicker">
+            <span><span class="section-index">04</span> // SOFTWARE_STACK</span>
+            <span>$ which solidworks matlab kicad</span>
+          </div>
           <h2 data-i18n="software.title">Software</h2>
           <p data-i18n="software.description">
-            Stack software used in design, simulation and electronics workflows.
+            Core software stack used across CAD, multiphysical simulation, electronics and flight control.
           </p>
         </div>
 
-        <div class="logo-grid">
-          <article class="logo-tile reveal">
+        <div class="logo-grid reveal">
+          <article class="logo-tile">
             <img src="img/software/sw.png" alt="SolidWorks logo" loading="lazy" />
+            <span class="logo-caption">solidworks // cad</span>
           </article>
 
-          <article class="logo-tile reveal">
+          <article class="logo-tile">
             <img src="img/software/matlab.png" alt="MATLAB logo" loading="lazy" />
+            <span class="logo-caption">matlab // simulink</span>
           </article>
 
-          <article class="logo-tile reveal">
+          <article class="logo-tile">
             <img src="img/software/kicad.png" alt="KiCad logo" loading="lazy" />
+            <span class="logo-caption">kicad // pcb</span>
           </article>
 
-          <article class="logo-tile reveal">
+          <article class="logo-tile">
             <img src="img/software/missionplanner.png" alt="Mission Planner logo" loading="lazy" />
+            <span class="logo-caption">mission-planner // uav</span>
           </article>
         </div>
       </div>
@@ -226,35 +345,49 @@
     <section id="about">
       <div class="container">
         <div class="section-head reveal">
+          <div class="section-kicker">
+            <span><span class="section-index">05</span> // ABOUT</span>
+            <span>$ cat ./background.md</span>
+          </div>
           <h2 data-i18n="about.title">About</h2>
           <p data-i18n="about.description">
-            del·dynamics is built around a simple idea: high-level engineering should remain readable, rigorous and actionable.
+            del·dynamic is built around a simple idea: high-level engineering should remain readable, rigorous and actionable.
           </p>
         </div>
 
         <div class="about-box">
-          <article class="card reveal">
+          <article class="tui-box reveal">
+            <span class="tui-label"><span class="accent">cat</span> background.md</span>
             <h3 data-i18n="about.card.title">Background</h3>
             <p data-i18n="about.card.description">
               Engineer specialized in simulation, embedded systems and technical software development, with experience in aerospace, applied research and complex system design.
             </p>
-            <p class="muted" style="margin-top:16px;" data-i18n="about.card.note">
+            <p class="about-note" data-i18n="about.card.note">
               The positioning is intentionally focused: physics-based reasoning, technical clarity and execution that can support real engineering teams.
             </p>
           </article>
 
           <div class="stat-list reveal">
             <div class="stat">
-              <strong data-i18n="about.stat1.title">Simulation</strong>
-              <span class="muted" data-i18n="about.stat1.description">CFD, thermal analysis, multiphysical reasoning</span>
+              <span class="stat-num">01</span>
+              <div>
+                <strong data-i18n="about.stat1.title">Simulation</strong>
+                <span data-i18n="about.stat1.description">CFD, thermal analysis, multiphysical reasoning</span>
+              </div>
             </div>
             <div class="stat">
-              <strong data-i18n="about.stat2.title">Systems</strong>
-              <span class="muted" data-i18n="about.stat2.description">Embedded development, automation, control logic</span>
+              <span class="stat-num">02</span>
+              <div>
+                <strong data-i18n="about.stat2.title">Systems</strong>
+                <span data-i18n="about.stat2.description">Embedded development, automation, control logic</span>
+              </div>
             </div>
             <div class="stat">
-              <strong data-i18n="about.stat3.title">Software</strong>
-              <span class="muted" data-i18n="about.stat3.description">Big data analysis, machine learning, applied mathematics</span>
+              <span class="stat-num">03</span>
+              <div>
+                <strong data-i18n="about.stat3.title">Software</strong>
+                <span data-i18n="about.stat3.description">Big data analysis, machine learning, applied mathematics</span>
+              </div>
             </div>
           </div>
         </div>
@@ -263,32 +396,49 @@
 
     <section id="contact">
       <div class="container">
+        <div class="section-head reveal">
+          <div class="section-kicker">
+            <span><span class="section-index">06</span> // CONTACT</span>
+            <span>$ mail samuel.chapuis@del-dynamic.fr</span>
+          </div>
+        </div>
+
         <div class="contact-box">
-          <article class="card reveal">
-            <h2 style="margin-top:0;" data-i18n="contact.title">Let’s discuss your project.</h2>
-            <p class="muted" data-i18n="contact.description">
+          <article class="tui-box reveal">
+            <span class="tui-label"><span class="accent">$</span> init-discussion</span>
+            <h2 class="contact-cta-title" data-i18n="contact.title">Let’s discuss your project.</h2>
+            <p data-i18n="contact.description">
               Whether you need support on simulation, control systems or technical software,
               the first step is a clear conversation around scope, constraints and expected outcomes.
             </p>
-              <div class="button-row">
-                <a
-                  class="button primary"
-                  id="copyEmailButton"
-                  data-copy-email="samuel.chapuis@del-dynamic.fr"
-                  href="mailto:samuel.chapuis@del-dynamic.fr?subject=Project%20Inquiry%20-%20DEL%20DYNAMIC"
-                  data-i18n="contact.button.mail"
-                >
-                  Mail
-                </a>
-                <!-- <a class="button" href="https://mail.google.com/mail/?view=cm&to=samuel.chapuis@del-dynamic.fr&su=Project%20Inquiry%20-%20DEL%20DYNAMIC" target="_blank" rel="noreferrer">Gmail</a> -->
-                <a class="button" href="https://www.linkedin.com/in/samuel-chapuis-995453221/" target="_blank" rel="noreferrer" data-i18n="contact.button.linkedin">LinkedIn</a>
-                <span class="copy-toast" id="copyToast" role="status" aria-live="polite" data-i18n="contact.copyToast">Copied in clipboard</span>
-              </div>
+            <div class="button-row">
+              <a
+                class="tui-btn tui-btn--primary"
+                id="copyEmailButton"
+                data-copy-email="samuel.chapuis@del-dynamic.fr"
+                href="mailto:samuel.chapuis@del-dynamic.fr?subject=Project%20Inquiry%20-%20DEL%20DYNAMIC"
+              >
+                <span>$</span>
+                <span data-i18n="contact.button.mail">copy-email</span>
+              </a>
+              <a
+                class="tui-btn"
+                href="https://www.linkedin.com/in/samuel-chapuis-995453221/"
+                target="_blank"
+                rel="noreferrer"
+                data-i18n="contact.button.linkedin"
+              >
+                linkedin
+              </a>
+              <a class="tui-btn tui-btn--ghost" href="cv-samuel-chapuis.html">open cv</a>
+              <span class="copy-toast" id="copyToast" role="status" aria-live="polite" data-i18n="contact.copyToast">[COPIED] samuel.chapuis@del-dynamic.fr</span>
+            </div>
           </article>
 
-          <article class="card reveal">
+          <article class="tui-box reveal">
+            <span class="tui-label">contact.json</span>
             <h3 data-i18n="contact.details.title">Contact details</h3>
-            <ul>
+            <ul class="tui-list">
               <li data-i18n="contact.details.item1">Paris, France</li>
               <li data-i18n="contact.details.item2">Hybrid / remote collaboration</li>
               <li data-i18n="contact.details.item3">Projects for startups, R&amp;D teams and industrial engineering needs</li>
@@ -299,14 +449,20 @@
     </section>
   </main>
 
-  <footer>
+  <div class="sunset-stripe sunset-stripe--tall" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
+  </div>
+
+  <footer class="site-footer">
     <div class="container footer-row">
-      <span data-i18n="footer.rights">© <span id="year"></span> del·dynamics</span>
-      <span>Samuel Chapuis</span>
+      <span>© <span id="year"></span> <strong>del·dynamic</strong> — paris, fr</span>
+      <span>Samuel Chapuis // physics -&gt; code</span>
     </div>
   </footer>
 
   <script src="assets/js/field.js" defer></script>
+  <script src="assets/js/block-img.js" defer></script>
   <script src="assets/js/homepage.js" defer></script>
+  <script src="assets/js/cli.js" defer></script>
 </body>
 </html>
