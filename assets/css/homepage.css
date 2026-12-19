@@ -447,19 +447,12 @@ main section:last-of-type {
   padding: 12px;
 }
 
-.block-stage.is-block-rendered img,
-.logo-stage.is-block-rendered img {
+.block-stage.is-block-rendered img {
   position: absolute;
   width: 1px;
   height: 1px;
   opacity: 0;
   pointer-events: none;
-}
-
-.block-art-canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 
 .block-art-text {
@@ -533,16 +526,6 @@ main section:last-of-type {
 
 .logo-tile:hover {
   background: var(--bg-alt);
-}
-
-.logo-stage {
-  position: relative;
-  width: 100%;
-  height: 58px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
 }
 
 .logo-tile img {

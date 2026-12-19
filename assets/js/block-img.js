@@ -1,9 +1,9 @@
 /**
  * High-Resolution Colored ASCII Art Text Renderer with Terminal Scroll-Typewriter
  *
- * Exposes `window.imageToAscii(img, options)` (aliased as `window.imageToSolidSquares`)
- * to convert any loaded HTMLImageElement into real, selectable DOM text (<pre>)
- * that types itself line-by-line like a mini terminal when scrolled into view.
+ * Exposes `window.imageToAscii(img, options)` to convert any loaded
+ * HTMLImageElement into real, selectable DOM text (<pre>) that streams
+ * line-by-line like a mini terminal whenever it enters the viewport.
  *
  * Automatically applied to all `img[data-block-art]` elements on the page.
  * Falls back gracefully to the native <img> if pixel readback is blocked
@@ -111,8 +111,6 @@
    * @param {number} [options.rows=45]
    * @param {'cover'|'contain'} [options.fit='cover']
    * @param {string} [options.ramp]
-   * @param {boolean} [options.transparentBg=false]
-   * @param {boolean} [options.invertDensity=false]
    * @returns {{ cols: number, rows: number, lines: Array<Array<{color: string|null, text: string}>>, text: string } | null}
    */
   function imageToAscii(img, options = {}) {
@@ -120,8 +118,6 @@
     const rows = options.rows || 45;
     const fit = options.fit || 'cover';
     const ramp = options.ramp || DEFAULT_ASCII_RAMP;
-    const transparentBg = Boolean(options.transparentBg);
-    const invertDensity = Boolean(options.invertDensity);
     const charRatio = getMonoCharRatio();
 
     const pixels = sampleImageGrid(img, cols, rows, fit, charRatio);
@@ -149,7 +145,7 @@
           let g = pixels[p + 1];
           let b = pixels[p + 2];
 
-          if (!transparentBg && alpha < 1) {
+          if (alpha < 1) {
             r = Math.min(255, Math.round(r * alpha + 21 * (1 - alpha)));
             g = Math.min(255, Math.round(g * alpha + 20 * (1 - alpha)));
             b = Math.min(255, Math.round(b * alpha + 18 * (1 - alpha)));
@@ -157,23 +153,14 @@
 
           // Relative luminance (ITU-R BT.709)
           const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-          const density = invertDensity ? 1 - lum : lum;
-          const idx = Math.min(maxIdx, Math.max(0, Math.round(density * maxIdx)));
+          const idx = Math.min(maxIdx, Math.max(0, Math.round(lum * maxIdx)));
           ch = ramp[idx];
 
           if (ch !== ' ') {
-            if (!transparentBg) {
-              r = boostForDarkBg(r);
-              g = boostForDarkBg(g);
-              b = boostForDarkBg(b);
-            }
-            const qr = quantizeChannel(r, quantStep);
-            const qg = quantizeChannel(g, quantStep);
-            const qb = quantizeChannel(b, quantStep);
-
-            color = transparentBg && alpha < 1
-              ? `rgba(${qr},${qg},${qb},${alpha.toFixed(2)})`
-              : `rgb(${qr},${qg},${qb})`;
+            const qr = quantizeChannel(boostForDarkBg(r), quantStep);
+            const qg = quantizeChannel(boostForDarkBg(g), quantStep);
+            const qb = quantizeChannel(boostForDarkBg(b), quantStep);
+            color = `rgb(${qr},${qg},${qb})`;
           }
         }
 
@@ -252,10 +239,27 @@
     pre.style.transform = `scale(${scale.toFixed(4)})`;
   }
 
+  function resetTypewriter(container) {
+    const data = container._blockData;
+    if (!data || REDUCED_MOTION) return;
+
+    if (data.timerId !== null) {
+      clearTimeout(data.timerId);
+      data.timerId = null;
+    }
+    if (data.rafId !== null) {
+      cancelAnimationFrame(data.rafId);
+      data.rafId = null;
+    }
+
+    data.pre.textContent = '';
+    data.active = false;
+  }
+
   function startTypewriter(container) {
     const data = container._blockData;
-    if (!data || data.started) return;
-    data.started = true;
+    if (!data || data.active) return;
+    data.active = true;
 
     const { pre, rowNodes, delayMs } = data;
     const totalRows = rowNodes.length;
@@ -265,7 +269,6 @@
       rowNodes.forEach((node) => frag.appendChild(node));
       pre.textContent = '';
       pre.appendChild(frag);
-      data.done = true;
       return;
     }
 
@@ -275,11 +278,11 @@
     pre.textContent = '';
     pre.appendChild(cursor);
 
-    // ~16ms per line (smooth ~60fps terminal stream), capped between 450ms and 900ms
     const durationMs = Math.min(900, Math.max(450, totalRows * 18));
     let rendered = 0;
 
     const begin = () => {
+      data.timerId = null;
       const t0 = performance.now();
 
       const step = (now) => {
@@ -292,31 +295,28 @@
         }
 
         if (rendered < totalRows) {
-          requestAnimationFrame(step);
+          data.rafId = requestAnimationFrame(step);
         } else {
           cursor.remove();
-          data.done = true;
+          data.rafId = null;
         }
       };
 
-      requestAnimationFrame(step);
+      data.rafId = requestAnimationFrame(step);
     };
 
     if (delayMs > 0) {
-      setTimeout(begin, delayMs);
+      data.timerId = setTimeout(begin, delayMs);
     } else {
       begin();
     }
   }
 
   function parseOptions(img) {
-    const transparentBg = img.getAttribute('data-bg') === 'transparent';
     return {
       cols: parseInt(img.getAttribute('data-cols') || '120', 10),
       rows: parseInt(img.getAttribute('data-rows') || '45', 10),
       fit: img.getAttribute('data-fit') || 'cover',
-      transparentBg,
-      invertDensity: img.getAttribute('data-invert-density') === 'true' || transparentBg,
     };
   }
 
@@ -328,19 +328,22 @@
     scrollObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
           const container = entry.target;
-          scrollObserver.unobserve(container);
-          startTypewriter(container);
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.22) {
+            startTypewriter(container);
+          } else if (!entry.isIntersecting) {
+            // Reset once completely out of viewport so scrolling back replays it
+            resetTypewriter(container);
+          }
         });
       },
-      { threshold: 0.22 }
+      { threshold: [0, 0.22] }
     );
 
     return scrollObserver;
   }
 
-  function processImage(img, indexInSection) {
+  function processImage(img) {
     const container = img.closest('[data-block-container]') || img.parentElement;
     if (!container) return;
 
@@ -368,6 +371,7 @@
           ? Array.prototype.indexOf.call(card.parentElement.children, card)
           : 0;
         const delayMs = Math.max(0, siblingIndex) * 110;
+
         container._blockData = {
           pre,
           rowNodes,
@@ -375,8 +379,9 @@
           rows: grid.rows,
           fit: options.fit,
           delayMs,
-          started: false,
-          done: false,
+          active: false,
+          timerId: null,
+          rafId: null,
         };
 
         const observer = getScrollObserver();
@@ -411,8 +416,7 @@
   }
 
   function init() {
-    const targets = document.querySelectorAll('img[data-block-art]');
-    targets.forEach((img, idx) => processImage(img, idx));
+    document.querySelectorAll('img[data-block-art]').forEach(processImage);
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(refitAll);
@@ -426,7 +430,6 @@
   }
 
   window.imageToAscii = imageToAscii;
-  window.imageToSolidSquares = imageToAscii;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
