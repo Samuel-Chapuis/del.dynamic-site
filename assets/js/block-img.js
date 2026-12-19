@@ -1,17 +1,17 @@
 /**
- * High-Resolution Colored ASCII Art Text Renderer
+ * High-Resolution Colored ASCII Art Text Renderer with Terminal Scroll-Typewriter
  *
  * Exposes `window.imageToAscii(img, options)` (aliased as `window.imageToSolidSquares`)
  * to convert any loaded HTMLImageElement into real, selectable DOM text (<pre>)
- * rendered as high-resolution colored ASCII characters.
+ * that types itself line-by-line like a mini terminal when scrolled into view.
  *
  * Automatically applied to all `img[data-block-art]` elements on the page.
  * Falls back gracefully to the native <img> if pixel readback is blocked
  * (e.g. strict `file://` origin restrictions).
  */
 (() => {
-  // Ordered from sparse/darkest to dense/brightest in monospace fonts
   const DEFAULT_ASCII_RAMP = ' .,:;-~=+*!?#$%@';
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let cachedCharRatio = null;
 
@@ -195,32 +195,38 @@
     return { cols, rows, lines, text: plainLines.join('\n') };
   }
 
-  function buildPreElement(img, grid) {
-    const pre = document.createElement('pre');
-    pre.className = 'block-art-text';
-    pre.setAttribute('role', 'img');
-    pre.setAttribute('aria-label', img.alt || 'ASCII art visual');
+  function buildRowNodes(grid) {
+    return grid.lines.map((runs, y) => {
+      const rowSpan = document.createElement('span');
+      rowSpan.className = 'ascii-row';
 
-    const frag = document.createDocumentFragment();
-    for (let y = 0; y < grid.lines.length; y++) {
-      const runs = grid.lines[y];
       for (let i = 0; i < runs.length; i++) {
         const run = runs[i];
         if (run.color) {
           const span = document.createElement('span');
           span.style.color = run.color;
           span.textContent = run.text;
-          frag.appendChild(span);
+          rowSpan.appendChild(span);
         } else {
-          frag.appendChild(document.createTextNode(run.text));
+          rowSpan.appendChild(document.createTextNode(run.text));
         }
       }
-      if (y < grid.lines.length - 1) {
-        frag.appendChild(document.createTextNode('\n'));
-      }
-    }
 
-    pre.appendChild(frag);
+      if (y < grid.lines.length - 1) {
+        rowSpan.appendChild(document.createTextNode('\n'));
+      }
+      return rowSpan;
+    });
+  }
+
+  function createPreShell(img, cols, rows) {
+    const pre = document.createElement('pre');
+    pre.className = 'block-art-text';
+    pre.setAttribute('role', 'img');
+    pre.setAttribute('aria-label', img.alt || 'ASCII art visual');
+    // Lock final dimensions so line-by-line streaming never shifts vertically
+    pre.style.width = `${cols}ch`;
+    pre.style.height = `${rows}em`;
     return pre;
   }
 
@@ -237,13 +243,70 @@
 
     const targetFontSize = Math.min(availW / (cols * charRatio), availH / rows);
 
-    // Render at a safe base font size (10px) and scale down via CSS transform
+    // Render at a safe base font size (10px) and scale via CSS transform
     // so browser minimum-font-size settings never clip or shift high-res ASCII.
     const baseFontSize = 10;
     const scale = targetFontSize / baseFontSize;
 
     pre.style.fontSize = `${baseFontSize}px`;
     pre.style.transform = `scale(${scale.toFixed(4)})`;
+  }
+
+  function startTypewriter(container) {
+    const data = container._blockData;
+    if (!data || data.started) return;
+    data.started = true;
+
+    const { pre, rowNodes, delayMs } = data;
+    const totalRows = rowNodes.length;
+
+    if (REDUCED_MOTION) {
+      const frag = document.createDocumentFragment();
+      rowNodes.forEach((node) => frag.appendChild(node));
+      pre.textContent = '';
+      pre.appendChild(frag);
+      data.done = true;
+      return;
+    }
+
+    const cursor = document.createElement('span');
+    cursor.className = 'ascii-cursor';
+    cursor.textContent = '\u2588';
+    pre.textContent = '';
+    pre.appendChild(cursor);
+
+    // ~16ms per line (smooth ~60fps terminal stream), capped between 450ms and 900ms
+    const durationMs = Math.min(900, Math.max(450, totalRows * 18));
+    let rendered = 0;
+
+    const begin = () => {
+      const t0 = performance.now();
+
+      const step = (now) => {
+        const progress = Math.min(1, (now - t0) / durationMs);
+        const target = Math.ceil(progress * totalRows);
+
+        while (rendered < target) {
+          pre.insertBefore(rowNodes[rendered], cursor);
+          rendered += 1;
+        }
+
+        if (rendered < totalRows) {
+          requestAnimationFrame(step);
+        } else {
+          cursor.remove();
+          data.done = true;
+        }
+      };
+
+      requestAnimationFrame(step);
+    };
+
+    if (delayMs > 0) {
+      setTimeout(begin, delayMs);
+    } else {
+      begin();
+    }
   }
 
   function parseOptions(img) {
@@ -257,7 +320,27 @@
     };
   }
 
-  function processImage(img) {
+  let scrollObserver = null;
+
+  function getScrollObserver() {
+    if (scrollObserver || !('IntersectionObserver' in window)) return scrollObserver;
+
+    scrollObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const container = entry.target;
+          scrollObserver.unobserve(container);
+          startTypewriter(container);
+        });
+      },
+      { threshold: 0.22 }
+    );
+
+    return scrollObserver;
+  }
+
+  function processImage(img, indexInSection) {
     const container = img.closest('[data-block-container]') || img.parentElement;
     if (!container) return;
 
@@ -271,12 +354,37 @@
         const existing = container.querySelector('pre.block-art-text');
         if (existing) existing.remove();
 
-        const pre = buildPreElement(img, grid);
+        const pre = createPreShell(img, grid.cols, grid.rows);
+        const rowNodes = buildRowNodes(grid);
+
         container.appendChild(pre);
         container.classList.add('is-block-rendered');
 
         fitPreToContainer(container, pre, grid.cols, grid.rows, options.fit);
-        container._blockData = { pre, cols: grid.cols, rows: grid.rows, fit: options.fit };
+
+        // Slight left-to-right stagger across sibling cards in the same row
+        const card = container.closest('article') || container;
+        const siblingIndex = card.parentElement
+          ? Array.prototype.indexOf.call(card.parentElement.children, card)
+          : 0;
+        const delayMs = Math.max(0, siblingIndex) * 110;
+        container._blockData = {
+          pre,
+          rowNodes,
+          cols: grid.cols,
+          rows: grid.rows,
+          fit: options.fit,
+          delayMs,
+          started: false,
+          done: false,
+        };
+
+        const observer = getScrollObserver();
+        if (observer) {
+          observer.observe(container);
+        } else {
+          startTypewriter(container);
+        }
       } catch (_err) {
         // Fallback: keep native <img> visible and centered
         container.classList.remove('is-block-rendered');
@@ -304,7 +412,7 @@
 
   function init() {
     const targets = document.querySelectorAll('img[data-block-art]');
-    targets.forEach(processImage);
+    targets.forEach((img, idx) => processImage(img, idx));
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(refitAll);

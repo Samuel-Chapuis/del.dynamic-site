@@ -471,8 +471,19 @@ main section:last-of-type {
   line-height: 1;
   letter-spacing: 0;
   white-space: pre;
+  text-align: left;
   user-select: text;
   transform-origin: center center;
+}
+
+.ascii-cursor {
+  color: var(--fire-2);
+  display: inline-block;
+  animation: ascii-blink 520ms steps(1) infinite;
+}
+
+@keyframes ascii-blink {
+  50% { opacity: 0; }
 }
 
 .media-card-body {
