@@ -176,6 +176,51 @@
   margin-bottom: 8px;
 }
 
+.entry-head:last-child {
+  margin-bottom: 0;
+}
+
+.project-links {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+}
+
+.experience-banner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: -16px -26px 18px;
+  padding: 12px 26px;
+  background: var(--fire-tint);
+  border-bottom: 1px solid rgba(60, 182, 122, 0.55);
+  font-size: 1rem !important;
+  font-weight: 600;
+  color: var(--ink) !important;
+  line-height: 1.45;
+}
+
+.experience-banner .banner-desc {
+  margin-top: 2px;
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.experience-banner .banner-meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ansi-orange-ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .entry-head strong {
   font-weight: 600;
   color: var(--ink);
@@ -255,7 +300,8 @@
     max-width: 180px;
   }
 
-  .entry-head {
+  .entry-head,
+  .experience-banner {
     flex-direction: column;
     gap: 6px;
   }
