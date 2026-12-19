@@ -1,16 +1,17 @@
 /**
- * Solid-Square Text Renderer (█ U+2588)
+ * High-Resolution Colored ASCII Art Text Renderer
  *
- * Exposes `window.imageToSolidSquares(img, options)` to convert any loaded
- * HTMLImageElement into real, selectable DOM text (<pre>) made of Unicode
- * FULL BLOCK (█, U+2588) characters with zero gaps between glyphs.
+ * Exposes `window.imageToAscii(img, options)` (aliased as `window.imageToSolidSquares`)
+ * to convert any loaded HTMLImageElement into real, selectable DOM text (<pre>)
+ * rendered as high-resolution colored ASCII characters.
  *
  * Automatically applied to all `img[data-block-art]` elements on the page.
  * Falls back gracefully to the native <img> if pixel readback is blocked
  * (e.g. strict `file://` origin restrictions).
  */
 (() => {
-  const FULL_BLOCK = '\u2588'; // █ FULL BLOCK
+  // Ordered from sparse/darkest to dense/brightest in monospace fonts
+  const DEFAULT_ASCII_RAMP = ' .,:;-~=+*!?#$%@';
 
   let cachedCharRatio = null;
 
@@ -18,7 +19,7 @@
     if (cachedCharRatio !== null) return cachedCharRatio;
 
     const probe = document.createElement('span');
-    probe.textContent = FULL_BLOCK.repeat(20);
+    probe.textContent = '@'.repeat(20);
     probe.style.cssText = [
       'position:fixed',
       'top:-9999px',
@@ -26,6 +27,7 @@
       'visibility:hidden',
       'font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace',
       'font-size:100px',
+      'font-weight:600',
       'line-height:1',
       'letter-spacing:0',
       'white-space:pre',
@@ -35,9 +37,8 @@
     const rect = probe.getBoundingClientRect();
     document.body.removeChild(probe);
 
-    const ratio = rect.width > 0 ? rect.width / (20 * 100) : 0.6;
-    cachedCharRatio = ratio;
-    return ratio;
+    cachedCharRatio = rect.width > 0 ? rect.width / (20 * 100) : 0.6;
+    return cachedCharRatio;
   }
 
   function sampleImageGrid(img, cols, rows, fit, charRatio) {
@@ -54,8 +55,6 @@
     const ih = img.naturalHeight || img.height;
     if (!iw || !ih) return null;
 
-    // Account for monospace glyph aspect ratio (width ~= 0.6 * height)
-    // so the rendered text block preserves the image's true proportions.
     const imgAspect = iw / ih;
     const visualGridAspect = (cols * charRatio) / rows;
 
@@ -94,29 +93,42 @@
     return sCtx.getImageData(0, 0, cols, rows).data;
   }
 
+  function quantizeChannel(v, step) {
+    return Math.min(255, Math.round(v / step) * step);
+  }
+
+  function boostForDarkBg(v) {
+    // Compensate partial glyph coverage on dark terminal background (gamma 0.78)
+    return Math.min(255, Math.round(Math.pow(v / 255, 0.78) * 255));
+  }
+
   /**
-   * Convert a loaded image into a colored grid of Unicode FULL BLOCK (█) text.
+   * Convert a loaded image into a colored high-resolution ASCII character grid.
    *
    * @param {HTMLImageElement} img
    * @param {object} [options]
-   * @param {number} [options.cols=64]
-   * @param {number} [options.rows=24]
+   * @param {number} [options.cols=120]
+   * @param {number} [options.rows=45]
    * @param {'cover'|'contain'} [options.fit='cover']
-   * @param {string} [options.glyph='█']
+   * @param {string} [options.ramp]
    * @param {boolean} [options.transparentBg=false]
+   * @param {boolean} [options.invertDensity=false]
    * @returns {{ cols: number, rows: number, lines: Array<Array<{color: string|null, text: string}>>, text: string } | null}
    */
-  function imageToSolidSquares(img, options = {}) {
-    const cols = options.cols || 64;
-    const rows = options.rows || 24;
+  function imageToAscii(img, options = {}) {
+    const cols = options.cols || 120;
+    const rows = options.rows || 45;
     const fit = options.fit || 'cover';
-    const glyph = options.glyph || FULL_BLOCK;
+    const ramp = options.ramp || DEFAULT_ASCII_RAMP;
     const transparentBg = Boolean(options.transparentBg);
+    const invertDensity = Boolean(options.invertDensity);
     const charRatio = getMonoCharRatio();
 
     const pixels = sampleImageGrid(img, cols, rows, fit, charRatio);
     if (!pixels) return null;
 
+    const maxIdx = ramp.length - 1;
+    const quantStep = 10;
     const lines = new Array(rows);
     const plainLines = new Array(rows);
 
@@ -138,22 +150,36 @@
           let b = pixels[p + 2];
 
           if (!transparentBg && alpha < 1) {
-            // Composite semi-transparent edges over dark terminal ground (#151412)
             r = Math.min(255, Math.round(r * alpha + 21 * (1 - alpha)));
             g = Math.min(255, Math.round(g * alpha + 20 * (1 - alpha)));
             b = Math.min(255, Math.round(b * alpha + 18 * (1 - alpha)));
-            color = `rgb(${r},${g},${b})`;
-          } else if (transparentBg && alpha < 1) {
-            color = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
-          } else {
-            color = `rgb(${r},${g},${b})`;
           }
-          ch = glyph;
+
+          // Relative luminance (ITU-R BT.709)
+          const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          const density = invertDensity ? 1 - lum : lum;
+          const idx = Math.min(maxIdx, Math.max(0, Math.round(density * maxIdx)));
+          ch = ramp[idx];
+
+          if (ch !== ' ') {
+            if (!transparentBg) {
+              r = boostForDarkBg(r);
+              g = boostForDarkBg(g);
+              b = boostForDarkBg(b);
+            }
+            const qr = quantizeChannel(r, quantStep);
+            const qg = quantizeChannel(g, quantStep);
+            const qb = quantizeChannel(b, quantStep);
+
+            color = transparentBg && alpha < 1
+              ? `rgba(${qr},${qg},${qb},${alpha.toFixed(2)})`
+              : `rgb(${qr},${qg},${qb})`;
+          }
         }
 
         plain += ch;
 
-        // Coalesce consecutive cells sharing the exact same color
+        // Coalesce consecutive characters sharing the same quantized color
         const prev = runs[runs.length - 1];
         if (prev && prev.color === color) {
           prev.text += ch;
@@ -173,7 +199,7 @@
     const pre = document.createElement('pre');
     pre.className = 'block-art-text';
     pre.setAttribute('role', 'img');
-    pre.setAttribute('aria-label', img.alt || 'Solid-square text visual');
+    pre.setAttribute('aria-label', img.alt || 'ASCII art visual');
 
     const frag = document.createDocumentFragment();
     for (let y = 0; y < grid.lines.length; y++) {
@@ -182,9 +208,7 @@
         const run = runs[i];
         if (run.color) {
           const span = document.createElement('span');
-          // Matching background eliminates subpixel hairlines at fractional DPI scaling
           span.style.color = run.color;
-          span.style.backgroundColor = run.color;
           span.textContent = run.text;
           frag.appendChild(span);
         } else {
@@ -206,21 +230,30 @@
     const cssH = rect.height;
     if (!cssW || !cssH) return;
 
-    const pad = fit === 'contain' ? 6 : 0;
+    const pad = fit === 'contain' ? 6 : 2;
     const availW = Math.max(1, cssW - pad * 2);
     const availH = Math.max(1, cssH - pad * 2);
     const charRatio = getMonoCharRatio();
 
-    const fontSize = Math.min(availW / (cols * charRatio), availH / rows);
-    pre.style.fontSize = `${fontSize.toFixed(2)}px`;
+    const targetFontSize = Math.min(availW / (cols * charRatio), availH / rows);
+
+    // Render at a safe base font size (10px) and scale down via CSS transform
+    // so browser minimum-font-size settings never clip or shift high-res ASCII.
+    const baseFontSize = 10;
+    const scale = targetFontSize / baseFontSize;
+
+    pre.style.fontSize = `${baseFontSize}px`;
+    pre.style.transform = `scale(${scale.toFixed(4)})`;
   }
 
   function parseOptions(img) {
+    const transparentBg = img.getAttribute('data-bg') === 'transparent';
     return {
-      cols: parseInt(img.getAttribute('data-cols') || '64', 10),
-      rows: parseInt(img.getAttribute('data-rows') || '24', 10),
+      cols: parseInt(img.getAttribute('data-cols') || '120', 10),
+      rows: parseInt(img.getAttribute('data-rows') || '45', 10),
       fit: img.getAttribute('data-fit') || 'cover',
-      transparentBg: img.getAttribute('data-bg') === 'transparent',
+      transparentBg,
+      invertDensity: img.getAttribute('data-invert-density') === 'true' || transparentBg,
     };
   }
 
@@ -232,7 +265,7 @@
 
     const run = () => {
       try {
-        const grid = imageToSolidSquares(img, options);
+        const grid = imageToAscii(img, options);
         if (!grid) return;
 
         const existing = container.querySelector('pre.block-art-text');
@@ -284,7 +317,8 @@
     });
   }
 
-  window.imageToSolidSquares = imageToSolidSquares;
+  window.imageToAscii = imageToAscii;
+  window.imageToSolidSquares = imageToAscii;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

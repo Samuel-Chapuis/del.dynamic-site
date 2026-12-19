@@ -465,12 +465,14 @@ main section:last-of-type {
 .block-art-text {
   margin: 0;
   padding: 0;
+  flex-shrink: 0;
   font-family: var(--font-mono);
+  font-weight: 600;
   line-height: 1;
   letter-spacing: 0;
   white-space: pre;
   user-select: text;
-  overflow: hidden;
+  transform-origin: center center;
 }
 
 .media-card-body {
