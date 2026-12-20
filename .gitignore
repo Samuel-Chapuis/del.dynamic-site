@@ -4,3 +4,7 @@
 *.pyc
 *.pyo
 *.pyd
+
+# Ignore virtual environment directories
+venv/
+.vscode/
