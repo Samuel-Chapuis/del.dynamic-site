@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import os
 import re
 import shutil
 import subprocess
@@ -141,6 +142,8 @@ def generate_cv_pdf(
                 f"--print-to-pdf={output}",
                 url,
             ]
+            if sys.platform.startswith("linux") and os.environ.get("CI"):
+                cmd.insert(2, "--no-sandbox")
             result = subprocess.run(
                 cmd,
                 capture_output=True,
