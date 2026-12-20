@@ -1,6 +1,8 @@
 const cvTranslations = {
   fr: {
     "nav.home": "Accueil",
+    "nav.pdf": "PDF (1 page)",
+    "nav.print": "Imprimer",
     "profile.subtitle": "Ingénieur aérospatial & M.Sc. Mathématiques appliquées",
     "about.title": "À propos",
     "about.p1": "Diplômé d'un M.Sc. en mathématiques appliquées à CentraleSupélec et ingénieur aérospatial diplômé de l'ESTACA, je travaille à l'intersection du scientific machine learning, de la dynamique des fluides et des systèmes autonomes.",
@@ -72,6 +74,8 @@ const cvTranslations = {
   },
   en: {
     "nav.home": "Home",
+    "nav.pdf": "PDF (1 page)",
+    "nav.print": "Print",
     "profile.subtitle": "Aerospace Engineer & M.Sc. Applied Mathematics",
     "about.title": "About",
     "about.p1": "Holder of an M.Sc. in Applied Mathematics from CentraleSupélec and an Aerospace Engineering degree from ESTACA, I work at the intersection of scientific machine learning, fluid dynamics, and autonomous systems.",
@@ -143,13 +147,16 @@ const cvTranslations = {
   }
 };
 
-function applyLanguageCv(lang) {
+function applyLanguageCv(lang, { persist = true } = {}) {
   const activeLang = cvTranslations[lang] ? lang : "fr";
   const html = document.documentElement;
   const langToggle = document.getElementById("langToggleCv");
+  const downloadPdfBtn = document.getElementById("downloadPdfBtn");
 
   html.lang = activeLang;
-  localStorage.setItem("siteLanguage", activeLang);
+  if (persist) {
+    localStorage.setItem("siteLanguage", activeLang);
+  }
 
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     const key = element.getAttribute("data-i18n");
@@ -165,12 +172,19 @@ function applyLanguageCv(lang) {
     langToggle.setAttribute("aria-label", activeLang === "en" ? "Passer en français" : "Switch to English");
   }
 
+  if (downloadPdfBtn) {
+    const suffix = activeLang.toUpperCase();
+    downloadPdfBtn.setAttribute("href", `assets/pdf/CV_Samuel_Chapuis_${suffix}.pdf`);
+  }
+
   document.dispatchEvent(new CustomEvent("cv:language-applied", { detail: { lang: activeLang } }));
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const storedLang = localStorage.getItem("siteLanguage") || "fr";
-  applyLanguageCv(storedLang);
+  const urlLang = new URLSearchParams(window.location.search).get("lang");
+  const hasUrlLang = Boolean(urlLang && cvTranslations[urlLang]);
+  const initialLang = hasUrlLang ? urlLang : (localStorage.getItem("siteLanguage") || "fr");
+  applyLanguageCv(initialLang, { persist: !hasUrlLang });
 
   const langToggle = document.getElementById("langToggleCv");
 
@@ -178,7 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
     langToggle.addEventListener("click", () => {
       const currentLang = document.documentElement.lang || "fr";
       const nextLang = currentLang === "en" ? "fr" : "en";
-      applyLanguageCv(nextLang);
+      applyLanguageCv(nextLang, { persist: true });
     });
   }
 });

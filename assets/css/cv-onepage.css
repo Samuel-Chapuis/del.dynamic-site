@@ -1,0 +1,387 @@
+/* ==========================================================================
+   Samuel Chapuis CV — One-Page A4 Layout (Print & ?mode=onepage Preview)
+   Faithful to Warm Parchment × Jade/Mint × WebTUI Web CV
+   ========================================================================== */
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+/* Floating toolbar shown only on screen in ?mode=onepage preview */
+.onepage-toolbar {
+  display: none;
+}
+
+@media screen {
+  body.onepage-mode {
+    background: #23211E;
+    background-image: none;
+    padding: 16px 0 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  body.onepage-mode .onepage-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 210mm;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    background: var(--term-bg);
+    border: 1px solid var(--term-border);
+    color: var(--term-text);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  body.onepage-mode .onepage-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  body.onepage-mode .onepage-sheet {
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(24, 24, 27, 0.08) 0.75px, transparent 0.75px);
+    background-size: 16px 16px;
+  }
+}
+
+/* Shared 1-page A4 styling (both ?mode=onepage preview and @media print) */
+body.onepage-mode,
+body.onepage-mode * {
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+body.onepage-mode .site-header,
+body.onepage-mode .print-hide,
+body.onepage-mode #section-contact {
+  display: none !important;
+}
+
+body.onepage-mode .sunset-stripe {
+  height: 3.2mm;
+  flex-shrink: 0;
+}
+
+body.onepage-mode .sunset-stripe--tall {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  flex-direction: row;
+  height: 3.2mm;
+  margin-top: auto;
+}
+
+body.onepage-mode .sunset-stripe--tall span {
+  height: 100%;
+}
+
+body.onepage-mode .page {
+  display: grid !important;
+  grid-template-columns: 62mm minmax(0, 1fr) !important;
+  grid-template-rows: 1fr auto;
+  column-gap: 4mm;
+  row-gap: 2mm;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 4.2mm 5.2mm 2.2mm;
+  align-items: stretch;
+  transform-origin: top left;
+}
+
+body.onepage-mode .onepage-col-left,
+body.onepage-mode .onepage-col-right {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5mm;
+  min-width: 0;
+}
+
+/* Left Column: Sidebar + Skills + Interests */
+body.onepage-mode .sidebar {
+  position: relative !important;
+  top: auto !important;
+  padding: 3.8mm 3.5mm 3mm;
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  box-shadow: 2.5px 2.5px 0px #18181B;
+}
+
+body.onepage-mode .portrait {
+  width: 28mm;
+  height: 28mm;
+  max-width: none;
+  margin: 0 auto 2.4mm;
+  border: 1px solid var(--ink);
+}
+
+body.onepage-mode .sidebar h1 {
+  margin: 0 0 1mm;
+  font-size: 12.5pt;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+body.onepage-mode .subtitle {
+  margin: 0 0 2.6mm;
+  font-size: 7.5pt;
+  line-height: 1.32;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+body.onepage-mode .links {
+  gap: 1mm;
+  padding-top: 2.2mm;
+  font-size: 6.6pt;
+  line-height: 1.25;
+}
+
+body.onepage-mode .links a {
+  padding: 0.4mm 1mm;
+  border: none;
+  color: var(--ink-soft);
+}
+
+body.onepage-mode .links a::before {
+  content: "-> ";
+  color: var(--fire-3);
+}
+
+/* Cards & Section Headers */
+body.onepage-mode .cv-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 3mm 3.4mm 2.5mm;
+  break-inside: avoid;
+}
+
+body.onepage-mode .tui-label {
+  display: inline-block;
+  top: -2mm;
+  left: 2.6mm;
+  padding: 0 1.4mm;
+  font-size: 6pt;
+  line-height: 1.2;
+  background: var(--bg);
+}
+
+body.onepage-mode .sidebar .tui-label {
+  background: var(--bg);
+}
+
+body.onepage-mode .cv-section h2 {
+  margin: 0 0 1.6mm;
+  padding-bottom: 0.9mm;
+  border-bottom: 1px solid var(--border);
+  font-size: 9.2pt;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+body.onepage-mode .cv-section p {
+  margin: 0 0 0.9mm;
+  font-size: 7.25pt;
+  line-height: 1.3;
+}
+
+body.onepage-mode .cv-section p:last-child {
+  margin-bottom: 0;
+}
+
+body.onepage-mode .cv-section a {
+  border-bottom: 0.5pt solid rgba(31, 122, 77, 0.45);
+}
+
+/* Skills & Interests in Left Column */
+body.onepage-mode .skills {
+  gap: 1.7mm;
+}
+
+body.onepage-mode .skills p {
+  padding-left: 2mm;
+  border-left: 1.5pt solid var(--fire-3);
+  font-size: 6.95pt;
+  line-height: 1.3;
+}
+
+body.onepage-mode .skills strong {
+  font-size: 6.75pt;
+}
+
+body.onepage-mode .compact-list {
+  gap: 1.3mm;
+  font-size: 6.95pt;
+  line-height: 1.28;
+}
+
+body.onepage-mode .compact-list li {
+  gap: 1.6mm;
+}
+
+body.onepage-mode .compact-list li::before {
+  font-size: 4.5pt;
+}
+
+/* Right Column: Experience Banner & Entries */
+body.onepage-mode .experience-banner {
+  flex-direction: row !important;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: -1.6mm -3.4mm 1.8mm;
+  padding: 1.5mm 3.4mm;
+  gap: 2.5mm;
+  font-size: 7.5pt !important;
+  line-height: 1.25;
+}
+
+body.onepage-mode .experience-banner .banner-desc {
+  margin-top: 0.3mm;
+  font-size: 6.8pt;
+}
+
+body.onepage-mode .experience-banner .banner-meta {
+  font-size: 6.2pt;
+}
+
+body.onepage-mode .entry,
+body.onepage-mode .project {
+  padding: 1.15mm 0;
+}
+
+body.onepage-mode .entry:first-of-type,
+body.onepage-mode .project:first-of-type {
+  padding-top: 0;
+}
+
+body.onepage-mode .entry:last-of-type,
+body.onepage-mode .project:last-of-type {
+  padding-bottom: 0;
+}
+
+body.onepage-mode .entry-head {
+  flex-direction: row !important;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2mm;
+  margin-bottom: 0.55mm;
+  line-height: 1.22;
+}
+
+body.onepage-mode .entry-head strong {
+  font-size: 7.65pt;
+  line-height: 1.18;
+}
+
+body.onepage-mode .entry-head span {
+  font-size: 6.7pt;
+}
+
+body.onepage-mode .entry-head br {
+  display: none;
+}
+
+body.onepage-mode .entry-head strong + br + span::before {
+  content: " · ";
+  color: var(--ink-muted);
+}
+
+body.onepage-mode .entry-head time {
+  font-size: 6.1pt;
+  padding: 0.25mm 1.3mm;
+  line-height: 1.2;
+}
+
+body.onepage-mode .tags {
+  margin-top: 0.55mm !important;
+  font-size: 6pt !important;
+  line-height: 1.2;
+}
+
+/* Associative Projects: Compact 2x2 Grid */
+body.onepage-mode .onepage-projects-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.8mm 2.8mm;
+}
+
+body.onepage-mode .onepage-projects-grid .project {
+  padding: 0;
+  border-bottom: none;
+  border-left: 1.5pt solid var(--border);
+  padding-left: 2mm;
+}
+
+body.onepage-mode .onepage-projects-grid .project p {
+  font-size: 6.85pt;
+  line-height: 1.25;
+}
+
+body.onepage-mode .onepage-projects-grid .project-links {
+  margin: 0.45mm 0 0.35mm;
+  gap: 2mm;
+  font-size: 6.35pt;
+  justify-content: flex-start;
+}
+
+/* Footer spanning full A4 width */
+body.onepage-mode .cv-footer {
+  grid-column: 1 / -1;
+  padding-top: 1.6mm;
+  border-top: 1px solid var(--border);
+  font-size: 6.4pt;
+  line-height: 1.2;
+}
+
+/* Fill vertical space gracefully in left column */
+body.onepage-mode #section-interests {
+  flex: 1 1 auto;
+}
+
+/* Actual Print Media Overrides */
+@media print {
+  html,
+  body {
+    width: 210mm;
+    height: 297mm;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background-color: var(--bg) !important;
+    background-image: radial-gradient(rgba(24, 24, 27, 0.08) 0.75px, transparent 0.75px) !important;
+    background-size: 16px 16px !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .onepage-toolbar,
+  .site-header,
+  .print-hide,
+  #section-contact {
+    display: none !important;
+  }
+
+  body.onepage-mode .onepage-sheet {
+    width: 210mm;
+    height: 297mm;
+    box-shadow: none;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: transparent;
+  }
+}

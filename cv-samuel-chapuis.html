@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="assets/css/tokens.css" />
   <link rel="stylesheet" href="assets/css/base.css" />
   <link rel="stylesheet" href="assets/css/cv.css" />
+  <link rel="stylesheet" href="assets/css/cv-onepage.css" />
 </head>
 <body>
   <div class="sunset-stripe" aria-hidden="true">
@@ -30,6 +31,8 @@
 
       <div class="nav-actions">
         <a class="tui-btn tui-btn--compact" href="index.html" data-i18n="nav.home">Accueil</a>
+        <a class="tui-btn tui-btn--compact tui-btn--primary" id="downloadPdfBtn" href="assets/pdf/CV_Samuel_Chapuis_FR.pdf" download data-i18n="nav.pdf">PDF (1 page)</a>
+        <button class="tui-btn tui-btn--compact" id="printCvBtn" type="button" data-i18n="nav.print">Imprimer</button>
         <button class="lang-toggle" id="langToggleCv" type="button" aria-label="Changer de langue">[FR]</button>
       </div>
     </nav>
@@ -51,14 +54,14 @@
     </aside>
 
     <main class="content">
-      <section class="cv-section">
+      <section class="cv-section" id="section-about">
         <span class="tui-label"><span class="accent">01</span>/about</span>
         <h2 data-i18n="about.title">À propos</h2>
         <p data-i18n="about.p1">Diplômé d'un M.Sc. en mathématiques appliquées à CentraleSupélec et ingénieur aérospatial diplômé de l'ESTACA, je travaille à l'intersection du scientific machine learning, de la dynamique des fluides et des systèmes autonomes.</p>
-        <p data-i18n="about.p2">De la modélisation générative de champs turbulents issus de DNS (CEA) à la validation automatisée sur drones physiques et simulateur (Parrot), j'aborde les problèmes physiques de bout en bout — de la formulation mathématique jusqu'au système opérationnel. Je m'intéresse particulièrement aux modèles génératifs pour les systèmes gouvernés par des EDP, à la turbulence, aux représentations multi-échelles et au contrôle de systèmes autonomes.</p>
+        <p class="print-hide" data-i18n="about.p2">De la modélisation générative de champs turbulents issus de DNS (CEA) à la validation automatisée sur drones physiques et simulateur (Parrot), j'aborde les problèmes physiques de bout en bout — de la formulation mathématique jusqu'au système opérationnel. Je m'intéresse particulièrement aux modèles génératifs pour les systèmes gouvernés par des EDP, à la turbulence, aux représentations multi-échelles et au contrôle de systèmes autonomes.</p>
       </section>
 
-      <section class="cv-section">
+      <section class="cv-section" id="section-interests">
         <span class="tui-label"><span class="accent">02</span>/focus</span>
         <h2 data-i18n="interests.title">Intérêts scientifiques &amp; techniques</h2>
         <ul class="compact-list">
@@ -71,7 +74,7 @@
         </ul>
       </section>
 
-      <section class="cv-section">
+      <section class="cv-section" id="section-experience">
         <span class="tui-label"><span class="accent">03</span>/experience</span>
         <h2 data-i18n="experience.title">Expérience</h2>
 
@@ -147,7 +150,7 @@
         </article>
       </section>
 
-      <section class="cv-section">
+      <section class="cv-section" id="section-education">
         <span class="tui-label"><span class="accent">04</span>/education</span>
         <h2 data-i18n="education.title">Formation</h2>
 
@@ -196,7 +199,7 @@
         </article>
       </section>
 
-      <section class="cv-section">
+      <section class="cv-section" id="section-projects">
         <span class="tui-label"><span class="accent">05</span>/associative</span>
         <h2 data-i18n="projects.title">Projets associatifs</h2>
 
@@ -253,7 +256,7 @@
         </article>
       </section>
 
-      <section class="cv-section">
+      <section class="cv-section" id="section-skills">
         <span class="tui-label"><span class="accent">06</span>/skills</span>
         <h2 data-i18n="skills.title">Compétences techniques</h2>
         <div class="skills">
@@ -265,7 +268,7 @@
         </div>
       </section>
 
-      <section class="cv-section contact">
+      <section class="cv-section contact" id="section-contact">
         <span class="tui-label"><span class="accent">07</span>/contact</span>
         <h2 data-i18n="contact.title">Contact</h2>
         <p data-i18n="contact.desc">Ouvert en priorité aux opportunités de thèse et de recherche, ainsi qu'aux projets d'ingénierie et de R&amp;D en scientific machine learning, dynamique des fluides et systèmes autonomes.</p>
