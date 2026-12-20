@@ -1,16 +1,18 @@
 /**
- * High-Resolution Colored ASCII Art Text Renderer with Terminal Scroll-Typewriter
+ * High-Resolution Colored Text-Block Renderer (█ U+2588) with Terminal Scroll-Typewriter
  *
- * Exposes `window.imageToAscii(img, options)` to convert any loaded
- * HTMLImageElement into real, selectable DOM text (<pre>) that streams
- * line-by-line like a mini terminal whenever it enters the viewport.
+ * Exposes `window.imageToBlocks(img, options)` (aliased as `window.imageToSolidSquares`
+ * and `window.imageToAscii`) to convert any loaded HTMLImageElement into real,
+ * selectable DOM text (<pre>) made of colored Unicode FULL BLOCK (█) glyphs that
+ * stream line-by-line like a mini terminal whenever they enter the viewport.
  *
  * Automatically applied to all `img[data-block-art]` elements on the page.
  * Falls back gracefully to the native <img> if pixel readback is blocked
  * (e.g. strict `file://` origin restrictions).
  */
 (() => {
-  const DEFAULT_ASCII_RAMP = ' .,:;-~=+*!?#$%@';
+  const FULL_BLOCK = '\u2588'; // █ FULL BLOCK
+  const BASE_FONT_SIZE = 16;   // Safe above mobile browser minimum-font-size clamping
   const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let cachedCharRatio = null;
@@ -19,7 +21,7 @@
     if (cachedCharRatio !== null) return cachedCharRatio;
 
     const probe = document.createElement('span');
-    probe.textContent = '@'.repeat(20);
+    probe.textContent = FULL_BLOCK.repeat(20);
     probe.style.cssText = [
       'position:fixed',
       'top:-9999px',
@@ -27,10 +29,12 @@
       'visibility:hidden',
       'font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace',
       'font-size:100px',
-      'font-weight:600',
+      'font-weight:400',
       'line-height:1',
       'letter-spacing:0',
       'white-space:pre',
+      '-webkit-text-size-adjust:100%',
+      'text-size-adjust:100%',
     ].join(';');
 
     document.body.appendChild(probe);
@@ -97,34 +101,28 @@
     return Math.min(255, Math.round(v / step) * step);
   }
 
-  function boostForDarkBg(v) {
-    // Compensate partial glyph coverage on dark terminal background (gamma 0.78)
-    return Math.min(255, Math.round(Math.pow(v / 255, 0.78) * 255));
-  }
-
   /**
-   * Convert a loaded image into a colored high-resolution ASCII character grid.
+   * Convert a loaded image into a colored Unicode FULL BLOCK (█) text grid.
    *
    * @param {HTMLImageElement} img
    * @param {object} [options]
    * @param {number} [options.cols=120]
    * @param {number} [options.rows=45]
    * @param {'cover'|'contain'} [options.fit='cover']
-   * @param {string} [options.ramp]
+   * @param {string} [options.glyph='█']
    * @returns {{ cols: number, rows: number, lines: Array<Array<{color: string|null, text: string}>>, text: string } | null}
    */
-  function imageToAscii(img, options = {}) {
+  function imageToBlocks(img, options = {}) {
     const cols = options.cols || 120;
     const rows = options.rows || 45;
     const fit = options.fit || 'cover';
-    const ramp = options.ramp || DEFAULT_ASCII_RAMP;
+    const glyph = options.glyph || FULL_BLOCK;
     const charRatio = getMonoCharRatio();
 
     const pixels = sampleImageGrid(img, cols, rows, fit, charRatio);
     if (!pixels) return null;
 
-    const maxIdx = ramp.length - 1;
-    const quantStep = 10;
+    const quantStep = 6;
     const lines = new Array(rows);
     const plainLines = new Array(rows);
 
@@ -146,27 +144,22 @@
           let b = pixels[p + 2];
 
           if (alpha < 1) {
+            // Composite semi-transparent edges over dark terminal background (#151412)
             r = Math.min(255, Math.round(r * alpha + 21 * (1 - alpha)));
             g = Math.min(255, Math.round(g * alpha + 20 * (1 - alpha)));
             b = Math.min(255, Math.round(b * alpha + 18 * (1 - alpha)));
           }
 
-          // Relative luminance (ITU-R BT.709)
-          const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-          const idx = Math.min(maxIdx, Math.max(0, Math.round(lum * maxIdx)));
-          ch = ramp[idx];
-
-          if (ch !== ' ') {
-            const qr = quantizeChannel(boostForDarkBg(r), quantStep);
-            const qg = quantizeChannel(boostForDarkBg(g), quantStep);
-            const qb = quantizeChannel(boostForDarkBg(b), quantStep);
-            color = `rgb(${qr},${qg},${qb})`;
-          }
+          const qr = quantizeChannel(r, quantStep);
+          const qg = quantizeChannel(g, quantStep);
+          const qb = quantizeChannel(b, quantStep);
+          color = `rgb(${qr},${qg},${qb})`;
+          ch = glyph;
         }
 
         plain += ch;
 
-        // Coalesce consecutive characters sharing the same quantized color
+        // Coalesce consecutive blocks sharing the same quantized color
         const prev = runs[runs.length - 1];
         if (prev && prev.color === color) {
           prev.text += ch;
@@ -191,7 +184,9 @@
         const run = runs[i];
         if (run.color) {
           const span = document.createElement('span');
+          // Matching background eliminates subpixel hairlines at fractional DPI scaling
           span.style.color = run.color;
+          span.style.backgroundColor = run.color;
           span.textContent = run.text;
           rowSpan.appendChild(span);
         } else {
@@ -210,33 +205,40 @@
     const pre = document.createElement('pre');
     pre.className = 'block-art-text';
     pre.setAttribute('role', 'img');
-    pre.setAttribute('aria-label', img.alt || 'ASCII art visual');
+    pre.setAttribute('aria-label', img.alt || 'Text-block art visual');
+    const charRatio = getMonoCharRatio();
     // Lock final dimensions so line-by-line streaming never shifts vertically
-    pre.style.width = `${cols}ch`;
-    pre.style.height = `${rows}em`;
+    pre.style.fontSize = `${BASE_FONT_SIZE}px`;
+    pre.style.width = `${(cols * BASE_FONT_SIZE * charRatio).toFixed(2)}px`;
+    pre.style.height = `${(rows * BASE_FONT_SIZE).toFixed(2)}px`;
     return pre;
   }
 
   function fitPreToContainer(container, pre, cols, rows, fit) {
-    const rect = container.getBoundingClientRect();
-    const cssW = rect.width;
-    const cssH = rect.height;
+    const cssW = container.clientWidth;
+    const cssH = container.clientHeight;
     if (!cssW || !cssH) return;
 
-    const pad = fit === 'contain' ? 6 : 2;
-    const availW = Math.max(1, cssW - pad * 2);
-    const availH = Math.max(1, cssH - pad * 2);
     const charRatio = getMonoCharRatio();
+    const naturalW = cols * BASE_FONT_SIZE * charRatio;
+    const naturalH = rows * BASE_FONT_SIZE;
 
-    const targetFontSize = Math.min(availW / (cols * charRatio), availH / rows);
+    pre.style.fontSize = `${BASE_FONT_SIZE}px`;
+    pre.style.width = `${naturalW.toFixed(2)}px`;
+    pre.style.height = `${naturalH.toFixed(2)}px`;
 
-    // Render at a safe base font size (10px) and scale via CSS transform
-    // so browser minimum-font-size settings never clip or shift high-res ASCII.
-    const baseFontSize = 10;
-    const scale = targetFontSize / baseFontSize;
+    let scale;
+    if (fit === 'contain') {
+      const pad = Math.min(8, Math.round(cssW * 0.02));
+      const availW = Math.max(1, cssW - pad * 2);
+      const availH = Math.max(1, cssH - pad * 2);
+      scale = Math.min(availW / naturalW, availH / naturalH);
+    } else {
+      // Cover: fill stage edge-to-edge without side/top hairlines
+      scale = Math.max(cssW / naturalW, cssH / naturalH);
+    }
 
-    pre.style.fontSize = `${baseFontSize}px`;
-    pre.style.transform = `scale(${scale.toFixed(4)})`;
+    pre.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(5)})`;
   }
 
   function resetTypewriter(container) {
@@ -274,7 +276,7 @@
 
     const cursor = document.createElement('span');
     cursor.className = 'ascii-cursor';
-    cursor.textContent = '\u2588';
+    cursor.textContent = FULL_BLOCK;
     pre.textContent = '';
     pre.appendChild(cursor);
 
@@ -321,6 +323,7 @@
   }
 
   let scrollObserver = null;
+  let stageResizeObserver = null;
 
   function getScrollObserver() {
     if (scrollObserver || !('IntersectionObserver' in window)) return scrollObserver;
@@ -343,6 +346,22 @@
     return scrollObserver;
   }
 
+  function getStageResizeObserver() {
+    if (stageResizeObserver || !('ResizeObserver' in window)) return stageResizeObserver;
+
+    stageResizeObserver = new ResizeObserver((entries) => {
+      entries.forEach((entry) => {
+        const container = entry.target;
+        const data = container._blockData;
+        if (data) {
+          fitPreToContainer(container, data.pre, data.cols, data.rows, data.fit);
+        }
+      });
+    });
+
+    return stageResizeObserver;
+  }
+
   function processImage(img) {
     const container = img.closest('[data-block-container]') || img.parentElement;
     if (!container) return;
@@ -351,7 +370,7 @@
 
     const run = () => {
       try {
-        const grid = imageToAscii(img, options);
+        const grid = imageToBlocks(img, options);
         if (!grid) return;
 
         const existing = container.querySelector('pre.block-art-text');
@@ -383,6 +402,9 @@
           timerId: null,
           rafId: null,
         };
+
+        const ro = getStageResizeObserver();
+        if (ro) ro.observe(container);
 
         const observer = getScrollObserver();
         if (observer) {
@@ -429,7 +451,9 @@
     });
   }
 
-  window.imageToAscii = imageToAscii;
+  window.imageToBlocks = imageToBlocks;
+  window.imageToSolidSquares = imageToBlocks;
+  window.imageToAscii = imageToBlocks;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

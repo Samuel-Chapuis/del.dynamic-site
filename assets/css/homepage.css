@@ -380,6 +380,7 @@ main section:last-of-type {
 .media-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   padding: 0;
   overflow: visible;
 }
@@ -388,14 +389,10 @@ main section:last-of-type {
   position: relative;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   background: var(--term-bg);
   border-bottom: 1px solid var(--ink);
-  aspect-ratio: 16 / 10;
   overflow: hidden;
-}
-
-.block-media--hardware {
-  aspect-ratio: 4 / 3;
 }
 
 .block-media-bar {
@@ -424,14 +421,14 @@ main section:last-of-type {
 
 .block-stage {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
   width: 100%;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   background: var(--term-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+}
+
+.block-media--hardware .block-stage {
+  aspect-ratio: 4 / 3;
 }
 
 .block-stage img {
@@ -456,17 +453,21 @@ main section:last-of-type {
 }
 
 .block-art-text {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   margin: 0;
   padding: 0;
-  flex-shrink: 0;
   font-family: var(--font-mono);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1;
   letter-spacing: 0;
   white-space: pre;
   text-align: left;
   user-select: text;
   transform-origin: center center;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .ascii-cursor {
@@ -660,7 +661,7 @@ main section:last-of-type {
   .cards-3,
   .about-box,
   .contact-box {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .logo-grid {
